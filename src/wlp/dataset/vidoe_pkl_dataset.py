@@ -1,0 +1,76 @@
+import os
+import pickle
+from pathlib import Path
+from typing import List, Tuple, Any
+import logging
+import torch
+from torch.utils.data import Dataset
+import random
+from PIL import Image
+from io import BytesIO
+logger = logging.getLogger(__name__)
+
+class VideoFrameDataset(Dataset):
+    """
+    PyTorch Dataset for loading video frames and progress values from a custom directory structure.
+
+    Each item corresponds to one video and returns:
+        - frames: List of compressed image bytes
+        - progress: List of float progress values
+
+    Args:
+        dataset_dir (str): Root directory of the dataset.
+        split (str): Either 'train' or 'test'.
+    """
+
+    def __init__(self, dataset_dir: str, max_num_frames:int =81, height=480, width=832, split: str="train"):
+        assert split in ["train", "test"], "Split must be 'train' or 'test'"
+        self.dataset_dir = Path(dataset_dir)
+        self.split = split
+        self.max_num_frames = max_num_frames
+        self.height = height
+        self.width = width
+        self.video_dirs: List[Path] = self._collect_video_dirs()
+        self.debug_caption = "Painting process step by step."
+        random.shuffle(self.video_dirs)
+
+    def _collect_video_dirs(self) -> List[Path]:
+        """Collects all video subdirectories under the split."""
+        split_dir = self.dataset_dir / self.split
+        video_dirs = []
+        for source_dir in split_dir.iterdir():
+            if source_dir.is_dir():
+                for video_dir in source_dir.iterdir():
+                    if video_dir.is_dir():
+                        video_dirs.append(video_dir)
+        return sorted(video_dirs)
+
+    def __len__(self) -> int:
+        return len(self.video_dirs)
+
+    def __getitem__(self, idx: int) -> Any:
+        video_dir = self.video_dirs[idx]
+        frame_path = video_dir / "frame_data.pkl"
+        progress_path = video_dir / "frame_progress.pkl"
+        reference_frame_path = video_dir / "reference_frame.png"
+
+        try:
+            reference_frame = None
+            try:
+                reference_frame = Image.open(reference_frame_path)
+            except Exception:
+                pass
+            with open(frame_path, "rb") as f:
+                frame_data: List[bytes] = pickle.load(f)
+
+            if reference_frame is None:
+                reference_frame = Image.open(BytesIO(frame_data[-1]))
+
+            with open(progress_path, "rb") as f:
+                frame_progress: List[float] = pickle.load(f)
+        except Exception as e:
+            logger.error(f"While loading data for video {video_dir} an error occurred: {e}")
+
+        return {
+            "text": self.debug_caption
+        }
