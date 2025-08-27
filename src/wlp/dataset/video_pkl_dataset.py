@@ -7,6 +7,7 @@ import torch
 from torch.utils.data import Dataset
 import random
 from PIL import Image
+from torchvision.transforms import v2
 from io import BytesIO
 from wlp.utils.frame_sampler import sample_block_indices
 from wlp.utils.images import resize_and_center_crop_pil
@@ -36,6 +37,12 @@ class VideoFrameDataset(Dataset):
         self.video_dirs: List[Path] = self._collect_video_dirs()
         self.debug_caption = "Painting process step by step."
         random.shuffle(self.video_dirs)
+
+        self.frame_process = v2.Compose([
+            v2.Resize(size=(height, width), antialias=True),
+            v2.ToImage(), v2.ToDtype(torch.float32, scale=True),
+            v2.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5]),
+        ])
 
     def _collect_video_dirs(self) -> List[Path]:
         """Collects all video subdirectories under the split."""
@@ -81,14 +88,21 @@ class VideoFrameDataset(Dataset):
             frame_img_list = [self._prepare_frame(frame_data[idx]) for idx in sampled_frame_indices]
             frame_progress = [frame_progress[idx] for idx in sampled_frame_indices]
             reference_img = resize_and_center_crop_pil(reference_frame, target_width=self.width, target_height=self.height)
+            # To tensor
+            video_data = torch.stack([self.frame_process(img) for img in frame_img_list], dim=0)
+            video_data = video_data.permute(1,0,2,3) # [C, N, H, W]
+            reference_tensor = self.frame_process(reference_img) # [C, H, W]
+            frame_progress_data = torch.tensor(frame_progress) # [N]
 
         except Exception as e:
             logger.error(f"While loading data for video {video_dir} an error occurred: {e}")
+            # Better to raise an error as long as we do not have a workaround
+            raise(ValueError(e))
 
         return {
             "video_dir": video_dir,
             "text": self.debug_caption,
-            "video": frame_img_list,
-            "reference_frame": reference_img,
-            "frame_progress": frame_progress,
+            "video": video_data,
+            "reference_frame": reference_tensor,
+            "frame_progress": frame_progress_data,
         }
