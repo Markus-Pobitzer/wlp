@@ -8,6 +8,9 @@ from torch.utils.data import Dataset
 import random
 from PIL import Image
 from io import BytesIO
+from wlp.utils.frame_sampler import sample_block_indices
+from wlp.utils.images import resize_and_center_crop_pil
+
 logger = logging.getLogger(__name__)
 
 class VideoFrameDataset(Dataset):
@@ -45,6 +48,11 @@ class VideoFrameDataset(Dataset):
                         video_dirs.append(video_dir)
         return sorted(video_dirs)
 
+    def _prepare_frame(self, frame: bytes) -> Image.Image:
+        img = Image.open(BytesIO(frame))
+        img = resize_and_center_crop_pil(image=img, target_width=self.width, target_height=self.height)
+        return img
+
     def __len__(self) -> int:
         return len(self.video_dirs)
 
@@ -68,9 +76,19 @@ class VideoFrameDataset(Dataset):
 
             with open(progress_path, "rb") as f:
                 frame_progress: List[float] = pickle.load(f)
+            num_frames = len(frame_data)
+            sampled_frame_indices = sample_block_indices(num_frames=num_frames, max_num_frames=self.max_num_frames)
+            frame_img_list = [self._prepare_frame(frame_data[idx]) for idx in sampled_frame_indices]
+            frame_progress = [frame_progress[idx] for idx in sampled_frame_indices]
+            reference_img = resize_and_center_crop_pil(reference_frame)
+
         except Exception as e:
             logger.error(f"While loading data for video {video_dir} an error occurred: {e}")
 
         return {
-            "text": self.debug_caption
+            "video_dir": video_dir,
+            "text": self.debug_caption,
+            "video": frame_img_list,
+            "reference_frame": reference_img,
+            "frame_progress": frame_progress,
         }

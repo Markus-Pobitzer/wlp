@@ -1,0 +1,73 @@
+"""Utiltiy functions for images."""
+
+from PIL import Image
+from typing import Tuple
+
+def resize_and_center_crop_pil(
+    image: Image.Image,
+    target_width: int,
+    target_height: int,
+    resample: int = Image.Resampling.LANCZOS
+) -> Image.Image:
+    """
+    Resize an image while maintaining aspect ratio, then center crop to target dimensions.
+
+    Args:
+        image (Image.Image): Input PIL image.
+        target_width (int): Desired width after cropping.
+        target_height (int): Desired height after cropping.
+        resample (int): Resampling filter to use for resizing. Defaults to LANCZOS.
+
+    Returns:
+        Image.Image: The resized and center-cropped image.
+    """
+    original_width, original_height = image.size
+
+    scale = max(target_width / original_width, target_height / original_height)
+    new_width = int(round(original_width * scale))
+    new_height = int(round(original_height * scale))
+    resized_image = image.resize((new_width, new_height), resample=resample)
+
+    # Calculate coordinates for center crop
+    left = (new_width - target_width) // 2
+    top = (new_height - target_height) // 2
+    right = left + target_width
+    bottom = top + target_height
+
+    cropped_image = resized_image.crop((left, top, right, bottom))
+
+    return cropped_image
+
+
+
+def pil_transform(image: Image.Image, resolution: int):
+    """Resize and center crop.
+
+    Resizes smaller side to resolution while keeping aspect ratio.
+    Center crop to (resolution, resolution).
+
+    Args:
+        image: PIL Image.
+        resolution: The final resolution.
+
+    Returns:
+        The resized and center cropped PIL Image.
+    """
+    width, height = image.size
+    if width < height:
+        new_width = resolution
+        new_height = int(resolution * height / width)
+    else:
+        new_height = resolution
+        new_width = int(resolution * width / height)
+
+    image = image.resize((new_width, new_height), Image.BILINEAR)
+
+    # Step 2: Center crop to (resolution, resolution)
+    left = (new_width - resolution) // 2
+    top = (new_height - resolution) // 2
+    right = left + resolution
+    bottom = top + resolution
+
+    image = image.crop((left, top, right, bottom))
+    return image
