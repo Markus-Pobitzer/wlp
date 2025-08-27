@@ -236,6 +236,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "diffusers"
+version = "0.35.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "filelock" },
+    { name = "huggingface-hub" },
+    { name = "importlib-metadata" },
+    { name = "numpy" },
+    { name = "pillow" },
+    { name = "regex" },
+    { name = "requests" },
+    { name = "safetensors" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/49/05/c4c8736c14e0efe9a835fb91c6ff5e1abddf9894a2f2a28fffe6429378a6/diffusers-0.35.1.tar.gz", hash = "sha256:6f4dc0c9d309a4c4914a2179646f2bc801b5e395a43295fff3b5f9dbd3e28fd3", size = 3369127, upload-time = "2025-08-20T04:16:10.668Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/06/a7/c53f294f34d9e1584388721b3d7aa024ea1ac46e86d0c302fc3db40ed960/diffusers-0.35.1-py3-none-any.whl", hash = "sha256:fe29ff10200970c7c5934c6488c213e2a77a03dad5e6fa00bbd8e1d04234cb0e", size = 4121424, upload-time = "2025-08-20T04:16:08.359Z" },
+]
+
+[[package]]
 name = "distlib"
 version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1764,6 +1783,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "diffsynth" },
+    { name = "diffusers" },
     { name = "lightning" },
     { name = "peft" },
 ]
@@ -1778,6 +1798,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "diffsynth", git = "https://github.com/modelscope/DiffSynth-Studio.git" },
+    { name = "diffusers", specifier = ">=0.35.1" },
     { name = "lightning", specifier = ">=2.5.3" },
     { name = "peft", specifier = ">=0.17.1" },
 ]
