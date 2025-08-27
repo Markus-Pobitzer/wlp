@@ -133,8 +133,6 @@ class TextVideoDataset(torch.utils.data.Dataset):
 
 
 
-
-
 class TextVideoDataset_onestage(torch.utils.data.Dataset):
     def __init__(self, base_path, metadata_path, max_num_frames=81, frame_interval=2, num_frames=81, height=480, width=832, is_i2v=False,steps_per_epoch=1):
         # metadata = pd.read_csv(metadata_path)
@@ -412,7 +410,6 @@ class TextVideoDataset_onestage(torch.utils.data.Dataset):
     def __len__(self):
         
         return len(self.video_list)
- 
 
 
 
