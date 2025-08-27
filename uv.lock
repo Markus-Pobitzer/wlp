@@ -1761,7 +1761,7 @@ wheels = [
 [[package]]
 name = "wlp"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "diffsynth" },
     { name = "lightning" },

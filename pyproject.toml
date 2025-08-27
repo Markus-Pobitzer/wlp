@@ -13,6 +13,12 @@ dependencies = [
     "peft>=0.17.1",
 ]
 
+[build-system]
+build-backend = 'setuptools.build_meta'
+requires = [
+    'setuptools',
+]
+
 [dependency-groups]
 dev = [
     "mypy>=1.16.1",
