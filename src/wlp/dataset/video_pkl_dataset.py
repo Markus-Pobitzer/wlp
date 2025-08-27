@@ -80,7 +80,7 @@ class VideoFrameDataset(Dataset):
             sampled_frame_indices = sample_block_indices(num_frames=num_frames, max_num_frames=self.max_num_frames)
             frame_img_list = [self._prepare_frame(frame_data[idx]) for idx in sampled_frame_indices]
             frame_progress = [frame_progress[idx] for idx in sampled_frame_indices]
-            reference_img = resize_and_center_crop_pil(reference_frame)
+            reference_img = resize_and_center_crop_pil(reference_frame, target_width=self.width, target_height=self.height)
 
         except Exception as e:
             logger.error(f"While loading data for video {video_dir} an error occurred: {e}")
