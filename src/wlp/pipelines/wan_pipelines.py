@@ -30,6 +30,8 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         self.image_encoder = model_manager.fetch_model("wan_video_image_encoder")
         self.motion_controller = model_manager.fetch_model("wan_video_motion_controller")
         self.vace = model_manager.fetch_model("wan_video_vace")
+        
+        # replace the dit here
 
         # define the additional modules
         concat_dim = 4

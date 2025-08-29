@@ -4,7 +4,7 @@ from torchvision.transforms import v2
 from einops import rearrange
 import lightning as pl
 import pandas as pd
-from diffsynth import WanVideoPipeline, ModelManager, load_state_dict, load_state_dict_from_folder
+from diffsynth import ModelManager, load_state_dict, load_state_dict_from_folder
 from peft import LoraConfig, inject_adapter_in_model
 import torchvision
 from PIL import Image
@@ -16,6 +16,7 @@ import torch.nn.functional as F
 import torchvision.transforms as T
 from PIL import Image, ImageFilter
 import  torch.nn  as nn
+from wlp.pipelines.wan_pipelines import WanUniAnimateVideoPipeline
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 
