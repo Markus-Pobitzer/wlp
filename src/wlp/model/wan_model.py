@@ -11,6 +11,10 @@ from torch import nn
 import math
 from diffusers.models.embeddings import TimestepEmbedding, Timesteps
 
+
+from diffsynth.models.utils import load_state_dict, init_weights_on_device
+
+
 class WanPainterModel(WanModel):
     def __init__(
         self,
@@ -40,9 +44,49 @@ class WanPainterModel(WanModel):
 
         # Progress step embedding
         self.add_time_proj = Timesteps(256, True, 0)
-        # out_dim should be channels * VAE_W * VAE_H
-        out_dim = 1 * 64 * 64
+        # out_dim should be w * h * c
+        # w, and h stem from patchify
+        # c == dim
+        out_dim = 16 * 16 * dim
         self.add_embedding = TimestepEmbedding(256, 1280, out_dim=out_dim)
+
+    @staticmethod
+    def load_custom_model(model_paths: List[str], torch_dtype, device, model_resource="civitai"):
+        state_dict = {}
+        for path in model_paths:
+            state_dict.update(load_state_dict(path))
+
+        state_dict_converter = WanModel.state_dict_converter()
+        if model_resource == "civitai":
+            state_dict_results = state_dict_converter.from_civitai(state_dict)
+        elif model_resource == "diffusers":
+            state_dict_results = state_dict_converter.from_diffusers(state_dict)
+        if isinstance(state_dict_results, tuple):
+            model_state_dict, extra_kwargs = state_dict_results
+            print(f"        This model is initialized with extra kwargs: {extra_kwargs}")
+        else:
+            model_state_dict, extra_kwargs = state_dict_results, {}
+        torch_dtype = torch.float32 if extra_kwargs.get("upcast_to_float32", False) else torch_dtype
+        with init_weights_on_device():
+            model = WanPainterModel(**extra_kwargs)
+        if hasattr(model, "eval"):
+            model = model.eval()
+        missing_keys, unexpected_keys = model.load_state_dict(model_state_dict, strict=False, assign=True)
+        if len(missing_keys) > 0:
+            print(f"Instantiating the missing keys from the model: {missing_keys}")
+        if len(unexpected_keys) > 0:
+            print(f"Unexpected keys found while loading the model: {unexpected_keys}")
+
+        if model.add_embedding.linear_1.weight.device.type == "meta":
+            model.add_embedding.linear_1 = model.add_embedding.linear_1.to_empty(device=device)
+            model.add_embedding.linear_1.reset_parameters()
+
+        if model.add_embedding.linear_2.weight.device.type == "meta":
+            model.add_embedding.linear_2 = model.add_embedding.linear_1.to_empty(device=device)
+            model.add_embedding.linear_2.reset_parameters()
+
+        model = model.to(dtype=torch_dtype, device=device)
+        return model
 
     def forward(self,
                 x: torch.Tensor,
@@ -66,21 +110,26 @@ class WanPainterModel(WanModel):
             context = torch.cat([clip_embdding, context], dim=1)
 
         x, (f, h, w) = self.patchify(x)
+        c = x.shape[-1]
         print(f"x: {x.shape}")
+        print(f"(f, h, w): {f}, {h}, {w}")
         if progress_steps is not None:
             print(f"x.device: {x.device}")
             print(f"x.dtype: {x.dtype}")
+            print(f"progress_steps: {progress_steps.shape}")
             print(f"progress_steps: {progress_steps}")
             print(f"progress_steps.device: {progress_steps.device}")
-            print(f"progress_steps.dtype: {progress_steps.dtype}")
-            progress_steps = progress_steps.unsqueeze(0)
-            print(f"progress_steps: {progress_steps}")
-            progress_steps = self.add_time_proj(progress_steps)
-            print(f"progress_steps: {progress_steps}")
+            B_p, F_p = progress_steps.shape
+            progress_steps = progress_steps.view(-1)
+            print(f"progress_steps: {progress_steps.shape}")
+            progress_steps = self.add_time_proj(progress_steps).to(x.dtype)
+            print(f"progress_steps: {progress_steps.shape}")
+            progress_steps = progress_steps.view(B_p, F_p, -1)
+            print(f"progress_steps: {progress_steps.shape}    {progress_steps.dtype}")
             progress_steps = self.add_embedding(progress_steps)
-            print(f"progress_steps: {progress_steps}")
-            condition = rearrange(progress_steps, 'b c f h w -> b (f h w) c').contiguous().to(x)
-            print(f"condition: {condition}")
+            print(f"progress_steps: {progress_steps.shape}")
+            condition = rearrange(progress_steps, 'b f (h w c) -> b (f h w) c', h=h, w=w, c=c).contiguous().to(x)
+            print(f"condition: {condition.shape}")
             x = condition + x
 
         freqs = torch.cat([

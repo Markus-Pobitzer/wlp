@@ -25,12 +25,17 @@ class WanPainterVideoPipeline(WanVideoPipeline):
             self.text_encoder, tokenizer_path = text_encoder_model_and_path
             self.prompter.fetch_models(self.text_encoder)
             self.prompter.fetch_tokenizer(os.path.join(os.path.dirname(tokenizer_path), "google/umt5-xxl"))
-        self.dit = model_manager.fetch_model("wan_video_dit") # TODO: Load here the new Video Dit
+        # self.dit = model_manager.fetch_model("wan_video_dit") # TODO: Load here the new Video Dit
+        fetched_model_paths = []
+        for model, model_path, model_name_ in zip(model_manager.model, model_manager.model_path, model_manager.model_name):
+            if "wan_video_dit" == model_name_:
+                fetched_model_paths.append(model_path)
+        self.dit = WanPainterModel.load_custom_model(model_paths=fetched_model_paths, device=self.device, torch_dtype=self.torch_dtype)
         self.vae = model_manager.fetch_model("wan_video_vae")
         self.image_encoder = model_manager.fetch_model("wan_video_image_encoder")
         self.motion_controller = model_manager.fetch_model("wan_video_motion_controller")
         self.vace = model_manager.fetch_model("wan_video_vace")
-        
+
         # replace the dit here
 
         # define the additional modules
