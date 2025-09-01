@@ -57,7 +57,7 @@ def model_fn_wan_video_custom(
             "motion_bucket_id": motion_bucket_id,
         }
         return TemporalTiler_BCTHW().run(
-            model_fn_wan_video,
+            model_fn_wan_video_custom,
             sliding_window_size, sliding_window_stride,
             latents.device, latents.dtype,
             model_kwargs=model_kwargs,
@@ -112,7 +112,7 @@ def model_fn_wan_video_custom(
     print(f"x: {x.shape}")
     print(f"(f, h, w): {f}, {h}, {w}")
     if progress_steps is not None:
-        progress_steps.to(x.device)
+        progress_steps = progress_steps.to(x.device)
         print(f"x.device: {x.device}")
         print(f"x.dtype: {x.dtype}")
         print(f"progress_steps: {progress_steps.shape}")
@@ -128,7 +128,7 @@ def model_fn_wan_video_custom(
 
         progress_steps = progress_steps.view(-1)
         print(f"progress_steps: {progress_steps.shape}")
-        progress_steps = dit.add_time_proj(progress_steps).to(x.dtype)
+        progress_steps = dit.add_time_proj(progress_steps).to(dtype=x.dtype, device=x.device)
         print(f"progress_steps: {progress_steps.shape}")
         progress_steps = progress_steps.view(B_p, F_p, -1)
         print(f"progress_steps: {progress_steps.shape}    {progress_steps.dtype}")
