@@ -5,17 +5,16 @@ from einops import rearrange
 from tqdm import tqdm
 import torch.nn as nn
 
-from diffsynth.pipelines.wan_video import WanVideoPipeline, model_fn_wan_video
+from diffsynth.pipelines.wan_video import model_fn_wan_video
+from diffsynth.pipelines.wan_video_new import WanVideoPipeline
 from diffsynth.pipelines.wan_video import TeaCache
 from wlp.model.wan_model import WanPainterModel
-
 
 
 class WanPainterVideoPipeline(WanVideoPipeline):
 
     def __init__(self, device="cuda", torch_dtype=torch.float16, tokenizer_path=None):
         super().__init__(device=device, torch_dtype=torch_dtype, tokenizer_path=tokenizer_path)
-        self.dit: WanPainterModel = None
 
 
     def fetch_models(self, model_manager: ModelManager):

@@ -1022,7 +1022,7 @@ def train_onestage(args):
         is_i2v=args.image_encoder_path is not None,
         steps_per_epoch=args.steps_per_epoch,
     )
-    
+
     dataloader = torch.utils.data.DataLoader(
         dataset,
         shuffle=True,
