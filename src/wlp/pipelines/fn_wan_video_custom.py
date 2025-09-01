@@ -9,7 +9,8 @@ from typing import Union, Optional, Literal
 from PIL import Image
 
 from diffsynth.models.wan_video_dit import WanModel, RMSNorm, sinusoidal_embedding_1d
-from diffsynth import WanMotionControllerModel, VaceWanModel
+from diffsynth.models.wan_video_vace import VaceWanModel
+from diffsynth.models.wan_video_motion_controller import WanMotionControllerModel
 from diffsynth.pipelines.wan_video import model_fn_wan_video
 from diffsynth.pipelines.wan_video_new import WanVideoPipeline
 from diffsynth.utils import ModelConfig
