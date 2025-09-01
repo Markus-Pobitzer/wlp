@@ -59,11 +59,13 @@ class WanPainterVideoPipeline(WanVideoPipeline):
 
         # Load models
         pipe.text_encoder = model_manager.fetch_model("wan_video_text_encoder")
+        """
         dit = model_manager.fetch_model("wan_video_dit", index=2)
         if isinstance(dit, list):
             pipe.dit, pipe.dit2 = dit
         else:
             pipe.dit = dit
+        """
         # Load the custom DiT
         fetched_model_paths = []
         for model_path, model_name_ in zip(model_manager.model_path, model_manager.model_name):

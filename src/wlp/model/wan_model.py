@@ -54,7 +54,12 @@ class WanPainterModel(WanModel):
     def load_custom_model(model_paths: List[str], torch_dtype, device, model_resource="civitai"):
         state_dict = {}
         for path in model_paths:
-            state_dict.update(load_state_dict(path))
+            print("path:", path)
+            if isinstance(path, str):
+                state_dict.update(load_state_dict(path))
+            else:
+                for p in path:
+                    state_dict.update(load_state_dict(p))
 
         state_dict_converter = WanModel.state_dict_converter()
         if model_resource == "civitai":
