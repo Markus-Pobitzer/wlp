@@ -149,6 +149,7 @@ class WanTrainingModule(pl.LightningModule):
             "vace_scale": 1,
             "max_timestep_boundary": self.max_timestep_boundary,
             "min_timestep_boundary": self.min_timestep_boundary,
+            "progress_steps": data["progress_steps"],
         }
 
         # Extra inputs

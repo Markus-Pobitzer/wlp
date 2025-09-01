@@ -1,4 +1,3 @@
-
 import types
 from diffsynth.models import ModelManager
 import torch, os
@@ -8,13 +7,10 @@ import torch.nn as nn
 from typing import Union, Optional, Literal
 from PIL import Image
 
-from diffsynth.models.wan_video_dit import WanModel, RMSNorm, sinusoidal_embedding_1d
+from diffsynth.models.wan_video_dit import RMSNorm, sinusoidal_embedding_1d
 from diffsynth.models.wan_video_vace import VaceWanModel
 from diffsynth.models.wan_video_motion_controller import WanMotionControllerModel
-from diffsynth.pipelines.wan_video import model_fn_wan_video
-from diffsynth.pipelines.wan_video_new import WanVideoPipeline
-from diffsynth.utils import ModelConfig
-from diffsynth.pipelines.wan_video import TeaCache
+from diffsynth.pipelines.wan_video_new import TemporalTiler_BCTHW, TeaCache
 from wlp.model.wan_model import WanPainterModel
 
 
@@ -22,7 +18,7 @@ def model_fn_wan_video_custom(
     dit: WanPainterModel,
     motion_controller: WanMotionControllerModel = None, # type: ignore
     vace: VaceWanModel = None, # type: ignore
-    x: torch.Tensor = None, # type: ignore
+    latents: torch.Tensor = None, # type: ignore
     timestep: torch.Tensor = None, # type: ignore
     context: torch.Tensor = None, # type: ignore
     clip_feature: Optional[torch.Tensor] = None,
@@ -30,30 +26,88 @@ def model_fn_wan_video_custom(
     reference_latents = None,
     vace_context = None,
     vace_scale = 1.0,
-    tea_cache: TeaCache = None,
+    tea_cache: TeaCache = None, # type: ignore
     use_unified_sequence_parallel: bool = False,
     motion_bucket_id: Optional[torch.Tensor] = None,
+    sliding_window_size: Optional[int] = None,
+    sliding_window_stride: Optional[int] = None,
+    cfg_merge: bool = False,
+    use_gradient_checkpointing: bool = False,
+    use_gradient_checkpointing_offload: bool = False,
+    control_camera_latents_input = None,
+    fuse_vae_embedding_in_latents: bool = False,
     progress_steps:Optional[torch.Tensor] = None,
     **kwargs,
 ):
+    if sliding_window_size is not None and sliding_window_stride is not None:
+        model_kwargs = {
+            "dit": dit,
+            "motion_controller": motion_controller,
+            "vace": vace,
+            "latents": latents,
+            "timestep": timestep,
+            "context": context,
+            "clip_feature": clip_feature,
+            "y": y,
+            "reference_latents": reference_latents,
+            "vace_context": vace_context,
+            "vace_scale": vace_scale,
+            "tea_cache": tea_cache,
+            "use_unified_sequence_parallel": use_unified_sequence_parallel,
+            "motion_bucket_id": motion_bucket_id,
+        }
+        return TemporalTiler_BCTHW().run(
+            model_fn_wan_video,
+            sliding_window_size, sliding_window_stride,
+            latents.device, latents.dtype,
+            model_kwargs=model_kwargs,
+            tensor_names=["latents", "y"],
+            batch_size=2 if cfg_merge else 1
+        )
+    
     if use_unified_sequence_parallel:
         import torch.distributed as dist
         from xfuser.core.distributed import (get_sequence_parallel_rank,
                                             get_sequence_parallel_world_size,
                                             get_sp_group)
-    
-    t = dit.time_embedding(sinusoidal_embedding_1d(dit.freq_dim, timestep))
-    t_mod = dit.time_projection(t).unflatten(1, (6, dit.dim))
+
+    # Timestep
+    if dit.seperated_timestep and fuse_vae_embedding_in_latents:
+        timestep = torch.concat([
+            torch.zeros((1, latents.shape[3] * latents.shape[4] // 4), dtype=latents.dtype, device=latents.device),
+            torch.ones((latents.shape[2] - 1, latents.shape[3] * latents.shape[4] // 4), dtype=latents.dtype, device=latents.device) * timestep
+        ]).flatten()
+        t = dit.time_embedding(sinusoidal_embedding_1d(dit.freq_dim, timestep).unsqueeze(0))
+        if use_unified_sequence_parallel and dist.is_initialized() and dist.get_world_size() > 1:
+            t_chunks = torch.chunk(t, get_sequence_parallel_world_size(), dim=1)
+            t_chunks = [torch.nn.functional.pad(chunk, (0, 0, 0, t_chunks[0].shape[1]-chunk.shape[1]), value=0) for chunk in t_chunks]
+            t = t_chunks[get_sequence_parallel_rank()]
+        t_mod = dit.time_projection(t).unflatten(2, (6, dit.dim))
+    else:
+        t = dit.time_embedding(sinusoidal_embedding_1d(dit.freq_dim, timestep))
+        t_mod = dit.time_projection(t).unflatten(1, (6, dit.dim))
+
+    # Motion Controller
     if motion_bucket_id is not None and motion_controller is not None:
         t_mod = t_mod + motion_controller(motion_bucket_id).unflatten(1, (6, dit.dim))
     context = dit.text_embedding(context)
 
-    if dit.has_image_input:
-        x = torch.cat([x, y], dim=1)  # (b, c_x + c_y, f, h, w)
+    x = latents
+    # Merged cfg
+    if x.shape[0] != context.shape[0]:
+        x = torch.concat([x] * context.shape[0], dim=0)
+    if timestep.shape[0] != context.shape[0]:
+        timestep = torch.concat([timestep] * context.shape[0], dim=0)
+
+    # Image Embedding
+    if y is not None and dit.require_vae_embedding:
+        x = torch.cat([x, y], dim=1)
+    if clip_feature is not None and dit.require_clip_embedding:
         clip_embdding = dit.img_emb(clip_feature)
         context = torch.cat([clip_embdding, context], dim=1)
 
-    x, (f, h, w) = dit.patchify(x)
+    # Add camera control
+    x, (f, h, w) = dit.patchify(x, control_camera_latents_input)
     c = x.shape[-1]
     print(f"x: {x.shape}")
     print(f"(f, h, w): {f}, {h}, {w}")
@@ -78,7 +132,9 @@ def model_fn_wan_video_custom(
 
     # Reference image
     if reference_latents is not None:
-        reference_latents = dit.ref_conv(reference_latents[:, :, 0]).flatten(2).transpose(1, 2)
+        if len(reference_latents.shape) == 5:
+            reference_latents = reference_latents[:, :, 0]
+        reference_latents = dit.ref_conv(reference_latents).flatten(2).transpose(1, 2)
         x = torch.concat([reference_latents, x], dim=1)
         f += 1
 
@@ -104,12 +160,30 @@ def model_fn_wan_video_custom(
             pad_shape = chunks[0].shape[1] - chunks[-1].shape[1]
             chunks = [torch.nn.functional.pad(chunk, (0, 0, 0, chunks[0].shape[1]-chunk.shape[1]), value=0) for chunk in chunks]
             x = chunks[get_sequence_parallel_rank()]
-
     if tea_cache_update:
         x = tea_cache.update(x)
     else:
+        def create_custom_forward(module):
+            def custom_forward(*inputs):
+                return module(*inputs)
+            return custom_forward
+
         for block_id, block in enumerate(dit.blocks):
-            x = block(x, context, t_mod, freqs)
+            if use_gradient_checkpointing_offload:
+                with torch.autograd.graph.save_on_cpu():
+                    x = torch.utils.checkpoint.checkpoint(
+                        create_custom_forward(block),
+                        x, context, t_mod, freqs,
+                        use_reentrant=False,
+                    )
+            elif use_gradient_checkpointing:
+                x = torch.utils.checkpoint.checkpoint(
+                    create_custom_forward(block),
+                    x, context, t_mod, freqs,
+                    use_reentrant=False,
+                )
+            else:
+                x = block(x, context, t_mod, freqs)
             if vace_context is not None and block_id in vace.vace_layers_mapping:
                 current_vace_hint = vace_hints[vace.vace_layers_mapping[block_id]]
                 if use_unified_sequence_parallel and dist.is_initialized() and dist.get_world_size() > 1:

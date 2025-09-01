@@ -182,7 +182,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
             "progress_steps": progress_steps,
         }
         for unit in self.units:
-            inputs_shared, inputs_posi, inputs_nega = self.unit_runner(unit, self, inputs_shared, inputs_posi, inputs_nega)
+            inputs_shared, inputs_posi, inputs_nega = self.unit_runner(unit, self, inputs_shared, inputs_posi, inputs_nega) # type: ignore
 
         # Denoise
         self.load_models_to_device(self.in_iteration_models)
