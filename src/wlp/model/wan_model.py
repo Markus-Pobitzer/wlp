@@ -87,7 +87,7 @@ class WanPainterModel(WanModel):
             model.add_embedding.linear_1.reset_parameters()
 
         if model.add_embedding.linear_2.weight.device.type == "meta":
-            model.add_embedding.linear_2 = model.add_embedding.linear_1.to_empty(device=device)
+            model.add_embedding.linear_2 = model.add_embedding.linear_2.to_empty(device=device)
             model.add_embedding.linear_2.reset_parameters()
 
         model = model.to(dtype=torch_dtype, device=device)
