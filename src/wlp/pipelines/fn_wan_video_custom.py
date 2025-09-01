@@ -64,7 +64,7 @@ def model_fn_wan_video_custom(
             tensor_names=["latents", "y"],
             batch_size=2 if cfg_merge else 1
         )
-    
+
     if use_unified_sequence_parallel:
         import torch.distributed as dist
         from xfuser.core.distributed import (get_sequence_parallel_rank,
@@ -112,12 +112,20 @@ def model_fn_wan_video_custom(
     print(f"x: {x.shape}")
     print(f"(f, h, w): {f}, {h}, {w}")
     if progress_steps is not None:
+        progress_steps.to(x.device)
         print(f"x.device: {x.device}")
         print(f"x.dtype: {x.dtype}")
         print(f"progress_steps: {progress_steps.shape}")
         print(f"progress_steps: {progress_steps}")
         print(f"progress_steps.device: {progress_steps.device}")
-        B_p, F_p = progress_steps.shape
+        ps_shape = progress_steps.shape
+        if len(ps_shape) == 2:
+            B_p, F_p = ps_shape
+        elif len(ps_shape) == 1:
+            B_p, F_p = 1, ps_shape[0]
+        else:
+            raise ValueError(f"Unexpected tensor shape for progress_steps: {ps_shape}")
+
         progress_steps = progress_steps.view(-1)
         print(f"progress_steps: {progress_steps.shape}")
         progress_steps = dit.add_time_proj(progress_steps).to(x.dtype)
