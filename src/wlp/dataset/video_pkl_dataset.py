@@ -88,9 +88,10 @@ class VideoFrameDataset(Dataset):
             frame_progress = [frame_progress[idx] for idx in sampled_frame_indices]
             reference_img = resize_and_center_crop_pil(reference_frame, target_width=self.width, target_height=self.height)
             # To tensor
-            video_data = torch.stack([self.frame_process(img) for img in frame_img_list], dim=0)
-            video_data = video_data.permute(1,0,2,3) # [C, N, H, W]
-            reference_tensor = self.frame_process(reference_img) # [C, H, W]
+            # It seems like we need the PIL images
+            # video_data = torch.stack([self.frame_process(img) for img in frame_img_list], dim=0)
+            # video_data = video_data.permute(1,0,2,3) # [C, N, H, W]
+            # reference_tensor = self.frame_process(reference_img) # [C, H, W]
             frame_progress_data = torch.tensor(frame_progress) # [N]
 
         except Exception as e:
@@ -101,7 +102,7 @@ class VideoFrameDataset(Dataset):
         return {
             # "video_dir": video_dir,
             "prompt": self.debug_caption,
-            "video": video_data,
-            "reference_image": reference_tensor,
+            "video": frame_img_list,
+            "reference_image": reference_img,
             "progress_steps": frame_progress_data,
         }
