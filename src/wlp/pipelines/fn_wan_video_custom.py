@@ -93,18 +93,23 @@ def model_fn_wan_video_custom(
     context = dit.text_embedding(context)
 
     x = latents
+    print(f"x: {x.shape}")
     # Merged cfg
     if x.shape[0] != context.shape[0]:
         x = torch.concat([x] * context.shape[0], dim=0)
     if timestep.shape[0] != context.shape[0]:
         timestep = torch.concat([timestep] * context.shape[0], dim=0)
 
+    print(f"x: {x.shape}")
+    if y is not None:
+        print(f"y: {y.shape}")
     # Image Embedding
     if y is not None and dit.require_vae_embedding:
         x = torch.cat([x, y], dim=1)
     if clip_feature is not None and dit.require_clip_embedding:
         clip_embdding = dit.img_emb(clip_feature)
         context = torch.cat([clip_embdding, context], dim=1)
+    print(f"x: {x.shape}")
 
     # Add camera control
     x, (f, h, w) = dit.patchify(x, control_camera_latents_input)
