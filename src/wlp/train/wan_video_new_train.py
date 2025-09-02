@@ -177,6 +177,8 @@ class WanTrainingModule(pl.LightningModule):
         print("noise:", inputs["noise"].shape)
         timestep = self.pipe.scheduler.timesteps[0]
         print("timestep:", timestep)
+        print("video:", len(inputs["input_video"]))
+        print("progress_steps:", inputs["progress_steps"].shape)
         loss = self.pipe.training_loss(**models, **inputs)
         return loss
 

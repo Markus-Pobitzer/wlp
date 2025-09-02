@@ -83,9 +83,18 @@ class VideoFrameDataset(Dataset):
             with open(progress_path, "rb") as f:
                 frame_progress: List[float] = pickle.load(f)
             num_frames = len(frame_data)
+
+            # Ensures frames are a multpl of 4 + 1
+            if num_frames < self.max_num_frames:
+                while num_frames % 4 != 1:
+                    num_frames -= 1
+
             sampled_frame_indices = sample_block_indices(num_frames=num_frames, max_num_frames=self.max_num_frames)
             frame_img_list = [self._prepare_frame(frame_data[idx]) for idx in sampled_frame_indices]
             frame_progress = [frame_progress[idx] for idx in sampled_frame_indices]
+            # TODO: makes sure frame_progress is divisible by 4 but not sure if this does what we want
+            # Namely what happens with the one frame that does not get assigned a frame progress?!
+            frame_progress = frame_progress[:-1]
             reference_img = resize_and_center_crop_pil(reference_frame, target_width=self.width, target_height=self.height)
             # To tensor
             # It seems like we need the PIL images
