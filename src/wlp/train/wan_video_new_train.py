@@ -171,6 +171,8 @@ class WanTrainingModule(pl.LightningModule):
 
 
     def forward(self, data, inputs=None):
+        print("data:", data)
+        print("inputs:", inputs)
         if inputs is None: inputs = self.forward_preprocess(data)
         models = {name: getattr(self.pipe, name) for name in self.pipe.in_iteration_models}
         print("models:", models)
@@ -179,8 +181,8 @@ class WanTrainingModule(pl.LightningModule):
         return loss
 
     # ============ FROM UniAnimate DiT LightningModelForTrain_onestage ==================
-    def training_step(self, data, inputs=None):
-        return self.forward(data=data, inputs=inputs)
+    def training_step(self, data):
+        return self.forward(data=data)
 
     def configure_optimizers(self):
         return torch.optim.AdamW(self.trainable_modules(), lr=self.learning_rate, weight_decay=self.weight_decay)
