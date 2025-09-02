@@ -115,7 +115,7 @@ def model_fn_wan_video_custom(
         progress_steps = rearrange(progress_steps, "b (f m) d -> b f (m d)", m=4)
         if progress_steps.shape[1] < x.shape[2]:
             ps_shape = progress_steps.shape
-            cat_ps = torch.ones((ps_shape[0], x.shape[2] - ps_shape[1], *ps_shape[2:]))
+            cat_ps = torch.ones((ps_shape[0], x.shape[2] - ps_shape[1], *ps_shape[2:])).to(progress_steps)
             progress_steps = torch.cat([cat_ps, progress_steps], dim=1) # [B, F // 4 + 1, 1024]
         print("progress_steps:", progress_steps.shape)
         progress_steps = dit.add_embedding(progress_steps) # [B, F // 4 + 1, 99840]
