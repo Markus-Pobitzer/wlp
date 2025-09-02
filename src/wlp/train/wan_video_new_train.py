@@ -138,7 +138,7 @@ class WanTrainingModule(pl.LightningModule):
             "height": data["video"][0].size[1],
             "width": data["video"][0].size[0],
             "num_frames": len(data["video"]),
-            "input_image": data["reference_image"][0],
+            "input_image": data["reference_image"],
             "progress_steps": data["progress_steps"],
             # Please do not modify the following parameters
             # unless you clearly know what this will cause.
@@ -171,12 +171,12 @@ class WanTrainingModule(pl.LightningModule):
 
 
     def forward(self, data, inputs=None):
-        print("data:", data)
-        print("inputs:", inputs)
         if inputs is None: inputs = self.forward_preprocess(data)
         models = {name: getattr(self.pipe, name) for name in self.pipe.in_iteration_models}
-        print("models:", models)
-        print("inputs:", inputs)
+        print("input_latents:", inputs["input_latents"])
+        print("noise:", inputs["noise"])
+        timestep = self.pipe.scheduler.timesteps[0]
+        print("timestep:", timestep)
         loss = self.pipe.training_loss(**models, **inputs)
         return loss
 

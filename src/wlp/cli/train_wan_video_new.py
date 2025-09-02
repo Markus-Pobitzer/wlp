@@ -92,12 +92,14 @@ if __name__ == "__main__":
     args = parser.parse_args()
     dataset = VideoFrameDataset(dataset_dir=args.dataset_base_path,max_num_frames=args.num_frames, height=args.height,
         width=args.width, split="train")
+    """
     dataloader = torch.utils.data.DataLoader(
         dataset,
         shuffle=True,
         batch_size=1,
         num_workers=args.dataloader_num_workers
     )
+    """
     model = WanTrainingModule(
         model_paths=args.model_paths,
         model_id_with_origin_paths=args.model_id_with_origin_paths,
@@ -131,4 +133,4 @@ if __name__ == "__main__":
         callbacks=[pl.pytorch.callbacks.ModelCheckpoint(save_top_k=-1, every_n_train_steps=100)], # save checkpoints every_n_train_steps
         logger=logger,
     )
-    trainer.fit(model, dataloader)
+    trainer.fit(model, dataset)
