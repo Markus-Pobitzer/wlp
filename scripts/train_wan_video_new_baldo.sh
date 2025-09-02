@@ -13,14 +13,14 @@
 source .venv/bin/activate
 
 # If you need to download the models
-# huggingface-cli download Wan-AI/Wan2.1-I2V-14B-480P --local-dir ./models/Wan2.1-I2V-14B-480P
+# huggingface-cli download Wan-AI/Wan2.1-I2V-14B-480P --local-dir ./models/Wan-AI/Wan2.1-I2V-14B-480P
 
 python src/wlp/cli/train_wan_video_new.py \
   --dataset_base_path /home/markus.pobitzer/dataset/video_as_pkl_combined \
   --height 480 \
   --width 832 \
   --dataset_repeat 100 \
-  --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:./models/Wan2.1-I2V-14B-480P/diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:./models/Wan2.1-I2V-14B-480P/models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:./models/Wan2.1-I2V-14B-480P/Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:./models/Wan2.1-I2V-14B-480P/models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
+  --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
   --learning_rate 1e-4 \
   --num_epochs 5 \
   --remove_prefix_in_ckpt "pipe.dit." \
