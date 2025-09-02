@@ -103,6 +103,6 @@ class VideoFrameDataset(Dataset):
             # "video_dir": video_dir,
             "prompt": self.debug_caption,
             "video": frame_img_list,
-            "reference_image": reference_img,
+            "reference_image": [reference_img],
             "progress_steps": frame_progress_data,
         }

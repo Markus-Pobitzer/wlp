@@ -138,7 +138,7 @@ class WanTrainingModule(pl.LightningModule):
             "height": data["video"][0].size[1],
             "width": data["video"][0].size[0],
             "num_frames": len(data["video"]),
-            "input_image": data["reference_image"],
+            "input_image": data["reference_image"][0],
             "progress_steps": data["progress_steps"],
             # Please do not modify the following parameters
             # unless you clearly know what this will cause.
