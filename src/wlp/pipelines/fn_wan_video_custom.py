@@ -119,6 +119,7 @@ def model_fn_wan_video_custom(
         progress_steps = dit.add_embedding(progress_steps) # [B, F // 4 + 1, 99840]
         # print(f"progress_steps: {progress_steps.shape}")
         progress_steps = rearrange(progress_steps, "b f (z h w) -> b z f h w", z=x.shape[1], h=x.shape[3], w=x.shape[4])
+        print("YES")
         x = x + progress_steps
 
 
@@ -128,9 +129,7 @@ def model_fn_wan_video_custom(
     if timestep.shape[0] != context.shape[0]:
         timestep = torch.concat([timestep] * context.shape[0], dim=0)
 
-    print(f"x: {x.shape}")
-    if y is not None:
-        print(f"y: {y.shape}")
+    # print(f"x: {x.shape}")
     # Image Embedding
     # y = cat[Mask, EmbeddedImages] --> [B, 4 + z_dim, F // 4 + 1, H // 8, W // 8] --> [1, 20, F // 4 + 1, 60, 104]
     # Mask = [B, 4, F // 4, H // 8, W // 8] --> [1, 4, F // 4 + ???, 60, 104]
@@ -140,7 +139,6 @@ def model_fn_wan_video_custom(
     if clip_feature is not None and dit.require_clip_embedding:
         clip_embdding = dit.img_emb(clip_feature)
         context = torch.cat([clip_embdding, context], dim=1)
-    print(f"x: {x.shape}")
 
     # Add camera control
     x, (f, h, w) = dit.patchify(x, control_camera_latents_input)
