@@ -119,7 +119,6 @@ def model_fn_wan_video_custom(
         progress_steps = dit.add_embedding(progress_steps) # [B, F // 4 + 1, 99840]
         # print(f"progress_steps: {progress_steps.shape}")
         progress_steps = rearrange(progress_steps, "b f (z h w) -> b z f h w", z=x.shape[1], h=x.shape[3], w=x.shape[4])
-        print("YES")
         x = x + progress_steps
 
 
