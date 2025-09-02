@@ -72,7 +72,6 @@ def model_fn_wan_video_custom(
                                             get_sp_group)
 
     # Timestep
-    print(f"timestep: {timestep.shape}")
     if dit.seperated_timestep and fuse_vae_embedding_in_latents:
         timestep = torch.concat([
             torch.zeros((1, latents.shape[3] * latents.shape[4] // 4), dtype=latents.dtype, device=latents.device),
@@ -87,7 +86,6 @@ def model_fn_wan_video_custom(
     else:
         t = dit.time_embedding(sinusoidal_embedding_1d(dit.freq_dim, timestep))
         t_mod = dit.time_projection(t).unflatten(1, (6, dit.dim))
-    print(f"timestep: {timestep.shape}")
 
     # Motion Controller
     if motion_bucket_id is not None and motion_controller is not None:
@@ -96,7 +94,7 @@ def model_fn_wan_video_custom(
 
     # z_dim = H * W // (8 * 8 * 4)
     x = latents # [B, z_dim, F // 4 + 1, H // 8, W // 8] --> [1, 16, F // 4 + 1, 60, 104]
-    print(f"x: {x.shape}")
+    # print(f"x: {x.shape}")
     if progress_steps is not None:
         # F = 81 # F % 4 == 1
         progress_steps = progress_steps.to(x.device) # [B, F]
@@ -111,15 +109,15 @@ def model_fn_wan_video_custom(
         progress_steps = progress_steps.view(-1)
         progress_steps = dit.add_time_proj(progress_steps).to(dtype=x.dtype, device=x.device)
         progress_steps = progress_steps.view(B_p, F_p, -1) # [B, F, D_add]
-        print(f"progress_steps: {progress_steps.shape}    {progress_steps.dtype}")
+        # print(f"progress_steps: {progress_steps.shape}    {progress_steps.dtype}")
         progress_steps = rearrange(progress_steps, "b (f m) d -> b f (m d)", m=4)
         if progress_steps.shape[1] < x.shape[2]:
             ps_shape = progress_steps.shape
             cat_ps = torch.ones((ps_shape[0], x.shape[2] - ps_shape[1], *ps_shape[2:])).to(progress_steps)
             progress_steps = torch.cat([cat_ps, progress_steps], dim=1) # [B, F // 4 + 1, 1024]
-        print("progress_steps:", progress_steps.shape)
+        # print("progress_steps:", progress_steps.shape)
         progress_steps = dit.add_embedding(progress_steps) # [B, F // 4 + 1, 99840]
-        print(f"progress_steps: {progress_steps.shape}")
+        # print(f"progress_steps: {progress_steps.shape}")
         progress_steps = rearrange(progress_steps, "b f (z h w) -> b z f h w", z=x.shape[1], h=x.shape[3], w=x.shape[4])
         x = x + progress_steps
 

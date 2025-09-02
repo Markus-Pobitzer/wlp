@@ -100,8 +100,8 @@ class VideoFrameDataset(Dataset):
 
         return {
             "video_dir": video_dir,
-            "text": self.debug_caption,
+            "prompt": self.debug_caption,
             "video": video_data,
-            "reference_frame": reference_tensor,
-            "frame_progress": frame_progress_data,
+            "reference_image": reference_tensor,
+            "progress_steps": frame_progress_data,
         }

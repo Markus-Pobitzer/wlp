@@ -138,6 +138,8 @@ class WanTrainingModule(pl.LightningModule):
             "height": data["video"][0].size[1],
             "width": data["video"][0].size[0],
             "num_frames": len(data["video"]),
+            "input_image": data["reference_image"],
+            "progress_steps": data["progress_steps"],
             # Please do not modify the following parameters
             # unless you clearly know what this will cause.
             "cfg_scale": 1,
@@ -149,7 +151,6 @@ class WanTrainingModule(pl.LightningModule):
             "vace_scale": 1,
             "max_timestep_boundary": self.max_timestep_boundary,
             "min_timestep_boundary": self.min_timestep_boundary,
-            "progress_steps": data["progress_steps"],
         }
 
         # Extra inputs
@@ -194,60 +195,3 @@ class WanTrainingModule(pl.LightningModule):
             if name in trainable_param_names:
                 lora_state_dict[name] = param
         checkpoint.update(lora_state_dict)
-
-
-if __name__ == "__main__":
-    parser = wan_parser()
-    args = parser.parse_args()
-    dataset = VideoFrameDataset(dataset_dir=args.dataset_dir,max_num_frames=args.num_frames, height=args.height,
-        width=args.width, split="train")
-    dataloader = torch.utils.data.DataLoader(
-        dataset,
-        shuffle=True,
-        batch_size=1,
-        num_workers=args.dataloader_num_workers
-    )
-    model = WanTrainingModule(
-        model_paths=args.model_paths,
-        model_id_with_origin_paths=args.model_id_with_origin_paths,
-        trainable_models=args.trainable_models,
-        lora_base_model=args.lora_base_model,
-        lora_target_modules=args.lora_target_modules,
-        lora_rank=args.lora_rank,
-        lora_checkpoint=args.lora_checkpoint,
-        use_gradient_checkpointing_offload=args.use_gradient_checkpointing_offload,
-        extra_inputs=args.extra_inputs,
-        max_timestep_boundary=args.max_timestep_boundary,
-        min_timestep_boundary=args.min_timestep_boundary,
-        learning_rate=args.learning_rate,
-        weight_decay=args.weight_decay,
-    )
-    if args.logger == "wandb":
-        logger = WandbLogger(name="wlp", project="wlp-finetune")
-    else:
-        logger = None
-
-    optimizer = torch.optim.AdamW(model.trainable_modules(), lr=args.learning_rate, weight_decay=args.weight_decay)
-    scheduler = torch.optim.lr_scheduler.ConstantLR(optimizer)
-    trainer = pl.Trainer(
-        max_epochs=args.max_epochs,
-        accelerator="gpu",
-        devices="auto",
-        precision="bf16",
-        strategy=args.training_strategy,
-        default_root_dir=args.output_path,
-        accumulate_grad_batches=args.accumulate_grad_batches,
-        callbacks=[pl.pytorch.callbacks.ModelCheckpoint(save_top_k=-1, every_n_train_steps=100)], # save checkpoints every_n_train_steps
-        logger=logger,
-    )
-    trainer.fit(model, dataloader)
-    """
-    launch_training_task(
-        dataset, model, model_logger, optimizer, scheduler,
-        num_epochs=args.num_epochs,
-        gradient_accumulation_steps=args.gradient_accumulation_steps,
-        save_steps=args.save_steps,
-        find_unused_parameters=args.find_unused_parameters,
-        num_workers=args.dataset_num_workers,
-    )
-    """
