@@ -72,6 +72,7 @@ def model_fn_wan_video_custom(
                                             get_sp_group)
 
     # Timestep
+    print(f"timestep: {timestep.shape}")
     if dit.seperated_timestep and fuse_vae_embedding_in_latents:
         timestep = torch.concat([
             torch.zeros((1, latents.shape[3] * latents.shape[4] // 4), dtype=latents.dtype, device=latents.device),
@@ -86,14 +87,43 @@ def model_fn_wan_video_custom(
     else:
         t = dit.time_embedding(sinusoidal_embedding_1d(dit.freq_dim, timestep))
         t_mod = dit.time_projection(t).unflatten(1, (6, dit.dim))
+    print(f"timestep: {timestep.shape}")
 
     # Motion Controller
     if motion_bucket_id is not None and motion_controller is not None:
         t_mod = t_mod + motion_controller(motion_bucket_id).unflatten(1, (6, dit.dim))
     context = dit.text_embedding(context)
 
-    x = latents
+    # z_dim = H * W // (8 * 8 * 4)
+    x = latents # [B, z_dim, F // 4 + 1, H // 8, W // 8] --> [1, 16, F // 4 + 1, 60, 104]
     print(f"x: {x.shape}")
+    if progress_steps is not None:
+        # F = 81 # F % 4 == 1
+        progress_steps = progress_steps.to(x.device) # [B, F]
+        ps_shape = progress_steps.shape
+        if len(ps_shape) == 2:
+            B_p, F_p = ps_shape
+        elif len(ps_shape) == 1:
+            B_p, F_p = 1, ps_shape[0]
+        else:
+            raise ValueError(f"Unexpected tensor shape for progress_steps: {ps_shape}")
+
+        progress_steps = progress_steps.view(-1)
+        progress_steps = dit.add_time_proj(progress_steps).to(dtype=x.dtype, device=x.device)
+        progress_steps = progress_steps.view(B_p, F_p, -1) # [B, F, D_add]
+        print(f"progress_steps: {progress_steps.shape}    {progress_steps.dtype}")
+        progress_steps = rearrange(progress_steps, "b (f m) d -> b f (m d)", m=4)
+        if progress_steps.shape[1] < x.shape[2]:
+            ps_shape = progress_steps.shape
+            cat_ps = torch.ones((ps_shape[0], x.shape[2] - ps_shape[1], *ps_shape[2:]))
+            progress_steps = torch.cat([cat_ps, progress_steps], dim=1) # [B, F // 4 + 1, 1024]
+        print("progress_steps:", progress_steps.shape)
+        progress_steps = dit.add_embedding(progress_steps) # [B, F // 4 + 1, 99840]
+        print(f"progress_steps: {progress_steps.shape}")
+        progress_steps = rearrange(progress_steps, "b f (z h w) -> b z f h w", z=x.shape[1], h=x.shape[3], w=x.shape[4])
+        x = x + progress_steps
+
+
     # Merged cfg
     if x.shape[0] != context.shape[0]:
         x = torch.concat([x] * context.shape[0], dim=0)
@@ -104,8 +134,11 @@ def model_fn_wan_video_custom(
     if y is not None:
         print(f"y: {y.shape}")
     # Image Embedding
+    # y = cat[Mask, EmbeddedImages] --> [B, 4 + z_dim, F // 4 + 1, H // 8, W // 8] --> [1, 20, F // 4 + 1, 60, 104]
+    # Mask = [B, 4, F // 4, H // 8, W // 8] --> [1, 4, F // 4 + ???, 60, 104]
+    # EmbeddedImages = [B, z_dim, F // 4 + 1, H // 8, W // 8]
     if y is not None and dit.require_vae_embedding:
-        x = torch.cat([x, y], dim=1)
+        x = torch.cat([x, y], dim=1) # [B, 4 + 2 * z_dim, F // 4 + 1, H // 8, W // 8] --> [1, 36, F // 4 + 1, 60, 104]
     if clip_feature is not None and dit.require_clip_embedding:
         clip_embdding = dit.img_emb(clip_feature)
         context = torch.cat([clip_embdding, context], dim=1)
@@ -113,11 +146,12 @@ def model_fn_wan_video_custom(
 
     # Add camera control
     x, (f, h, w) = dit.patchify(x, control_camera_latents_input)
+    """
     c = x.shape[-1]
-    print(f"x: {x.shape}")
+    print(f"x: {x.shape}") # [B, (F // 4 + 1) * H // 16 * W // 16, ??? ()]
     print(f"(f, h, w): {f}, {h}, {w}")
     if progress_steps is not None:
-        progress_steps = progress_steps.to(x.device)
+        progress_steps = progress_steps.to(x.device) # [B, F]
         print(f"x.device: {x.device}")
         print(f"x.dtype: {x.dtype}")
         print(f"progress_steps: {progress_steps.shape}")
@@ -135,13 +169,14 @@ def model_fn_wan_video_custom(
         print(f"progress_steps: {progress_steps.shape}")
         progress_steps = dit.add_time_proj(progress_steps).to(dtype=x.dtype, device=x.device)
         print(f"progress_steps: {progress_steps.shape}")
-        progress_steps = progress_steps.view(B_p, F_p, -1)
+        progress_steps = progress_steps.view(B_p, F_p, -1) # [B, F, D_add]
         print(f"progress_steps: {progress_steps.shape}    {progress_steps.dtype}")
-        progress_steps = dit.add_embedding(progress_steps)
+        progress_steps = dit.add_embedding(progress_steps) # [B, ]
         print(f"progress_steps: {progress_steps.shape}")
         condition = rearrange(progress_steps, 'b f (h w c) -> b (f h w) c', h=h, w=w, c=c).contiguous().to(x)
         print(f"condition: {condition.shape}")
         x = condition + x
+    """
 
     # Reference image
     if reference_latents is not None:

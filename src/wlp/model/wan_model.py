@@ -47,8 +47,9 @@ class WanPainterModel(WanModel):
         # out_dim should be w * h * c
         # w, and h stem from patchify
         # c == dim
-        out_dim = 16 * 16 * dim
-        self.add_embedding = TimestepEmbedding(256, 1280, out_dim=out_dim)
+        in_channels = 4 * 256 # 4 Frames get into one dimension
+        out_dim = 16 * 60 * 104 # z_dim * (H // 8) * W // (8)
+        self.add_embedding = TimestepEmbedding(in_channels, in_channels, out_dim=out_dim)
 
     @staticmethod
     def load_custom_model(model_paths: List[str], torch_dtype, device, model_resource="civitai"):
