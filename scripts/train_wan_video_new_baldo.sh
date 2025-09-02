@@ -12,7 +12,7 @@
 
 source .venv/bin/activate
 
-python wlp/cli/train_wan_video_new.py \
+python src/wlp/cli/train_wan_video_new.py \
   --dataset_base_path /home/markus.pobitzer/dataset/video_as_pkl_combined \
   --height 480 \
   --width 832 \
