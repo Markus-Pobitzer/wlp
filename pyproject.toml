@@ -8,9 +8,11 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "deepspeed>=0.17.5",
     "diffsynth",
     "diffusers>=0.35.1",
     "lightning>=2.5.3",
+    "pandas>=2.3.2",
     "peft>=0.17.1",
 ]
 
