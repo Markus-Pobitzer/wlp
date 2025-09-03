@@ -6,6 +6,7 @@
 #SBATCH -n 4
 #SBATCH --gres=gpu:a100.80:4
 #SBATCH --ntasks-per-node=4
+#SBATCH --cpus-per-task=4
 #SBATCH --mem=64G
 #SBATCH -o slurm_log/slurm-%j.out
 #SBATCH -e slurm_log/slurm-%j.err
@@ -13,7 +14,6 @@
 # Gives one node with 4 tasks (one for each GPU)
 # ntasks-per-node as additional setting as noted
 # in the documentation of pytorhc lightning.
-# #SBATCH --cpus-per-task=12
 
 source .venv/bin/activate
 
