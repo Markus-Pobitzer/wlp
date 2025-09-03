@@ -92,6 +92,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     dataset = VideoFrameDataset(dataset_dir=args.dataset_base_path,max_num_frames=args.num_frames, height=args.height,
         width=args.width, split="train")
+    val_dataset = VideoFrameDataset(dataset_dir=args.dataset_base_path,max_num_frames=args.num_frames, height=args.height,
+        width=args.width, split="test")
     """
     dataloader = torch.utils.data.DataLoader(
         dataset,
@@ -114,6 +116,7 @@ if __name__ == "__main__":
         min_timestep_boundary=args.min_timestep_boundary,
         learning_rate=args.learning_rate,
         weight_decay=args.weight_decay,
+        output_dir=args.output_path,
     )
     if args.logger == "wandb":
         logger = WandbLogger(name="wlp", project="wlp-finetune")
@@ -133,4 +136,4 @@ if __name__ == "__main__":
         callbacks=[pl.pytorch.callbacks.ModelCheckpoint(save_top_k=-1, every_n_train_steps=100)], # save checkpoints every_n_train_steps
         logger=logger,
     )
-    trainer.fit(model, dataset)
+    trainer.fit(model, dataset, val_dataloaders=val_dataset)

@@ -1,5 +1,6 @@
 import torch, os, json
 import lightning as pl
+from diffsynth import save_video
 from diffsynth import load_state_dict
 from diffsynth.pipelines.wan_video_new import WanVideoPipeline, ModelConfig
 from diffsynth.trainers.utils import DiffusionTrainingModule, VideoDataset, ModelLogger, launch_training_task, wan_parser
@@ -13,6 +14,9 @@ from accelerate import Accelerator
 from accelerate.utils import DistributedDataParallelKwargs
 from wlp.dataset.video_pkl_dataset import VideoFrameDataset
 from lightning.pytorch.loggers import WandbLogger
+import numpy as np
+from typing import Optional
+import wandb
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 
@@ -30,10 +34,13 @@ class WanTrainingModule(pl.LightningModule):
         min_timestep_boundary=0.0,
         learning_rate=1e-4,
         weight_decay=0,
+        output_dir:Optional[str] = None
     ):
         super().__init__()
         self.learning_rate = learning_rate
         self.weight_decay = weight_decay
+        self.output_dir = output_dir
+        self.eval_numb = 0
         # Load models
         model_configs = []
         if model_paths is not None:
@@ -42,7 +49,7 @@ class WanTrainingModule(pl.LightningModule):
         if model_id_with_origin_paths is not None:
             model_id_with_origin_paths = model_id_with_origin_paths.split(",")
             model_configs += [ModelConfig(model_id=i.split(":")[0], origin_file_pattern=i.split(":")[1]) for i in model_id_with_origin_paths]
-        # TODO: check if from_pretrained instanciates the correct unet
+
         self.pipe = WanPainterVideoPipeline.from_pretrained(torch_dtype=torch.bfloat16, device="cpu", model_configs=model_configs)
 
         # Reset training scheduler
@@ -187,6 +194,21 @@ class WanTrainingModule(pl.LightningModule):
         loss = self.forward(data=data)
         self.log("loss", loss, on_step=True)
         return loss
+
+    def validation_step(self, batch, batch_idx):
+        try:
+            prompt = batch["prompt"][0]
+            input_image = batch["reference_image"]
+            progress_steps = np.linspace(0, 1, num=80, dtype=np.float32).tolist()
+            frame_list = self.pipe(prompt=prompt, input_image=input_image, progress_steps=progress_steps)
+            save_path = f"video_{self.eval_numb}.mp4"
+            if self.output_dir is not None:
+                save_path = os.path.join(self.output_dir, save_path)
+            self.eval_numb += 1
+            save_video(frame_list, save_path=save_path, fps=3, quality=5)
+            wandb.log({"video": wandb.Video(save_path, fps=3, format="mp4")})
+        except Exception as e:
+            print("Encountered following excpetion while validating:", e)
 
     def configure_optimizers(self):
         return torch.optim.AdamW(self.trainable_modules(), lr=self.learning_rate, weight_decay=self.weight_decay)
