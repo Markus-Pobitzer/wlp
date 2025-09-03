@@ -2,13 +2,14 @@
 #SBATCH -p long
 #SBATCH -J wlp_new
 #SBATCH -t 24:00:00
+#SBATCH --nodes=1
 #SBATCH --gres=gpu:a100.80:4
-#SBATCH -N 1
-#SBATCH -n 1
-#SBATCH --cpus-per-task=12
+#SBATCH --ntasks-per-node=4
 #SBATCH --mem=64G
 #SBATCH -o slurm_log/slurm-%j.out
 #SBATCH -e slurm_log/slurm-%j.err
+
+# #SBATCH --cpus-per-task=12
 
 source .venv/bin/activate
 
@@ -19,7 +20,6 @@ python src/wlp/cli/train_wan_video_new.py \
   --dataset_base_path /home/markus.pobitzer/dataset/video_as_pkl_combined \
   --height 480 \
   --width 832 \
-  --dataset_repeat 100 \
   --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
   --learning_rate 1e-4 \
   --num_epochs 5 \
@@ -29,3 +29,4 @@ python src/wlp/cli/train_wan_video_new.py \
   --lora_target_modules "q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2" \
   --lora_rank 64 \
   --training_strategy "deepspeed_stage_2"
+# --dataset_repeat 100 \
