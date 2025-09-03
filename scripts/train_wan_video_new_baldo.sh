@@ -2,9 +2,10 @@
 #SBATCH -p long
 #SBATCH -J wlp_new
 #SBATCH -t 24:00:00
-#SBATCH --nodes=1
+#SBATCH --N=1
 #SBATCH --gres=gpu:a100.80:4
 #SBATCH --ntasks-per-node=4
+#SBATCH --n=4
 #SBATCH --mem=64G
 #SBATCH -o slurm_log/slurm-%j.out
 #SBATCH -e slurm_log/slurm-%j.err
