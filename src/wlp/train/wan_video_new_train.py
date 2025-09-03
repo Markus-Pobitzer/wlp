@@ -184,7 +184,9 @@ class WanTrainingModule(pl.LightningModule):
 
     # ============ FROM UniAnimate DiT LightningModelForTrain_onestage ==================
     def training_step(self, data):
-        return self.forward(data=data)
+        loss = self.forward(data=data)
+        self.log("loss", loss, on_step=True)
+        return loss
 
     def configure_optimizers(self):
         return torch.optim.AdamW(self.trainable_modules(), lr=self.learning_rate, weight_decay=self.weight_decay)
