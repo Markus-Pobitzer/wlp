@@ -133,7 +133,7 @@ if __name__ == "__main__":
         strategy=args.training_strategy,
         default_root_dir=args.output_path,
         accumulate_grad_batches=args.accumulate_grad_batches,
-        callbacks=[pl.pytorch.callbacks.ModelCheckpoint(save_top_k=-1, every_n_train_steps=100)], # save checkpoints every_n_train_steps
+        callbacks=[pl.pytorch.callbacks.ModelCheckpoint(save_top_k=1, every_n_train_steps=700)], # save checkpoints every_n_train_steps
         logger=logger,
     )
     trainer.fit(model, dataset, val_dataloaders=val_dataset)
