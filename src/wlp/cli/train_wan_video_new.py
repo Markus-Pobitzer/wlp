@@ -15,6 +15,7 @@ from accelerate.utils import DistributedDataParallelKwargs
 from wlp.dataset.video_pkl_dataset import VideoFrameDataset
 from lightning.pytorch.loggers import WandbLogger
 from wlp.train.wan_video_new_train import WanTrainingModule
+from pytorch_lightning.callbacks import ModelCheckpoint
 
 def wan_parser():
     parser = argparse.ArgumentParser(description="Training script.")
@@ -117,6 +118,7 @@ if __name__ == "__main__":
         learning_rate=args.learning_rate,
         weight_decay=args.weight_decay,
         output_dir=args.output_path,
+        remove_prefix_in_ckpt=args.remove_prefix_in_ckpt,
     )
     if args.logger == "wandb":
         logger = WandbLogger(name="wlp", project="wlp-finetune")
@@ -133,7 +135,7 @@ if __name__ == "__main__":
         strategy=args.training_strategy,
         default_root_dir=args.output_path,
         accumulate_grad_batches=args.accumulate_grad_batches,
-        callbacks=[pl.pytorch.callbacks.ModelCheckpoint(save_top_k=-1, every_n_train_steps=100)], # save checkpoints every_n_train_steps
+        callbacks=[pl.pytorch.callbacks.ModelCheckpoint(save_top_k=-1, every_n_train_steps=100, save_weights_only=True)], # save checkpoints every_n_train_steps
         logger=logger,
     )
     trainer.fit(model, dataset, val_dataloaders=val_dataset)

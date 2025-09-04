@@ -34,13 +34,15 @@ class WanTrainingModule(pl.LightningModule):
         min_timestep_boundary=0.0,
         learning_rate=1e-4,
         weight_decay=0,
-        output_dir:Optional[str] = None
+        output_dir:Optional[str] = None,
+        remove_prefix_in_ckpt: str = "pipe.dit.",
     ):
         super().__init__()
         self.learning_rate = learning_rate
         self.weight_decay = weight_decay
         self.output_dir = output_dir
         self.eval_numb = 0
+        self.remove_prefix_in_ckpt = remove_prefix_in_ckpt
         # Load models
         model_configs = []
         if model_paths is not None:
@@ -213,9 +215,16 @@ class WanTrainingModule(pl.LightningModule):
     def configure_optimizers(self):
         return torch.optim.AdamW(self.trainable_modules(), lr=self.learning_rate, weight_decay=self.weight_decay)
 
-
     def on_save_checkpoint(self, checkpoint):
+        print(f"Original checkpoint contains {len(checkpoint.keys())}")
+        # Relevant should only be checkpoint["state_dict"]
+        print(f"Checkpoint state_dict contains {len(checkpoint["state_dict"].keys())}")
         checkpoint.clear()
+        print(f"Cleared checkpoint contains {len(checkpoint.keys())}")
+        lora_state_dict = self.export_trainable_state_dict(self.state_dict(), remove_prefix=self.remove_prefix_in_ckpt)
+        checkpoint.update(lora_state_dict)
+        print(f"Updated checkpoint contains {len(checkpoint.keys())}")
+        """
         trainable_param_names = self.trainable_param_names()
         # state_dict = self.pipe.denoising_model().state_dict()
         state_dict = self.state_dict()
@@ -225,3 +234,4 @@ class WanTrainingModule(pl.LightningModule):
             if name in trainable_param_names:
                 lora_state_dict[name] = param
         checkpoint.update(lora_state_dict)
+        """
