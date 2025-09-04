@@ -14,6 +14,36 @@ from diffsynth.pipelines.wan_video_new import TemporalTiler_BCTHW, TeaCache
 from wlp.model.wan_model import WanPainterModel
 
 
+def abl_0(x: torch.Tesnor, dit:WanPainterModel, progress_steps:Optional[torch.Tensor] = None,) -> torch.Tensor:
+    if progress_steps is not None:
+        # F = 81 # F % 4 == 1
+        progress_steps = progress_steps.to(x.device) # [B, F]
+        ps_shape = progress_steps.shape
+        if len(ps_shape) == 2:
+            B_p, F_p = ps_shape
+        elif len(ps_shape) == 1:
+            B_p, F_p = 1, ps_shape[0]
+        else:
+            raise ValueError(f"Unexpected tensor shape for progress_steps: {ps_shape}")
+
+        progress_steps = progress_steps.view(-1)
+        progress_steps = dit.add_time_proj(progress_steps).to(dtype=x.dtype, device=x.device)
+        progress_steps = progress_steps.view(B_p, F_p, -1) # [B, F, D_add]
+        # print(f"progress_steps: {progress_steps.shape}    {progress_steps.dtype}")
+        progress_steps = rearrange(progress_steps, "b (f m) d -> b f (m d)", m=4)
+        if progress_steps.shape[1] < x.shape[2]:
+            ps_shape = progress_steps.shape
+            cat_ps = torch.ones((ps_shape[0], x.shape[2] - ps_shape[1], *ps_shape[2:])).to(progress_steps)
+            progress_steps = torch.cat([cat_ps, progress_steps], dim=1) # [B, F // 4 + 1, 1024]
+        # print("progress_steps:", progress_steps.shape)
+        progress_steps = dit.add_embedding(progress_steps) # [B, F // 4 + 1, 99840]
+        # print(f"progress_steps: {progress_steps.shape}")
+        progress_steps = rearrange(progress_steps, "b f (z h w) -> b z f h w", z=x.shape[1], h=x.shape[3], w=x.shape[4])
+        x = x + progress_steps
+
+    return x
+
+
 def model_fn_wan_video_custom(
     dit: WanPainterModel,
     motion_controller: WanMotionControllerModel = None, # type: ignore
@@ -37,6 +67,7 @@ def model_fn_wan_video_custom(
     control_camera_latents_input = None,
     fuse_vae_embedding_in_latents: bool = False,
     progress_steps:Optional[torch.Tensor] = None,
+    progress_steps_embedding: str = "abl_0",
     **kwargs,
 ):
     if sliding_window_size is not None and sliding_window_stride is not None:
@@ -94,33 +125,8 @@ def model_fn_wan_video_custom(
 
     # z_dim = H * W // (8 * 8 * 4)
     x = latents # [B, z_dim, F // 4 + 1, H // 8, W // 8] --> [1, 16, F // 4 + 1, 60, 104]
-    # print(f"x: {x.shape}")
-    if progress_steps is not None:
-        # F = 81 # F % 4 == 1
-        progress_steps = progress_steps.to(x.device) # [B, F]
-        ps_shape = progress_steps.shape
-        if len(ps_shape) == 2:
-            B_p, F_p = ps_shape
-        elif len(ps_shape) == 1:
-            B_p, F_p = 1, ps_shape[0]
-        else:
-            raise ValueError(f"Unexpected tensor shape for progress_steps: {ps_shape}")
-
-        progress_steps = progress_steps.view(-1)
-        progress_steps = dit.add_time_proj(progress_steps).to(dtype=x.dtype, device=x.device)
-        progress_steps = progress_steps.view(B_p, F_p, -1) # [B, F, D_add]
-        # print(f"progress_steps: {progress_steps.shape}    {progress_steps.dtype}")
-        progress_steps = rearrange(progress_steps, "b (f m) d -> b f (m d)", m=4)
-        if progress_steps.shape[1] < x.shape[2]:
-            ps_shape = progress_steps.shape
-            cat_ps = torch.ones((ps_shape[0], x.shape[2] - ps_shape[1], *ps_shape[2:])).to(progress_steps)
-            progress_steps = torch.cat([cat_ps, progress_steps], dim=1) # [B, F // 4 + 1, 1024]
-        # print("progress_steps:", progress_steps.shape)
-        progress_steps = dit.add_embedding(progress_steps) # [B, F // 4 + 1, 99840]
-        # print(f"progress_steps: {progress_steps.shape}")
-        progress_steps = rearrange(progress_steps, "b f (z h w) -> b z f h w", z=x.shape[1], h=x.shape[3], w=x.shape[4])
-        x = x + progress_steps
-
+    if progress_steps_embedding == "abl_0":
+        x = abl_0(x=x, dit=dit, progress_steps=progress_steps)
 
     # Merged cfg
     if x.shape[0] != context.shape[0]:
