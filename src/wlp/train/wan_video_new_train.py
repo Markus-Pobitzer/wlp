@@ -206,7 +206,7 @@ class WanTrainingModule(pl.LightningModule):
             save_path = f"video_{self.eval_numb}.mp4"
             if self.output_dir is not None:
                 save_path = os.path.join(self.output_dir, save_path)
-                os.makedirs(save_path, exist_ok=True)
+                os.makedirs(self.output_dir, exist_ok=True)
             self.eval_numb += 1
             save_video(frame_list, save_path=save_path, fps=3, quality=5)
             wandb.log({"video": wandb.Video(save_path, fps=3, format="mp4")})
