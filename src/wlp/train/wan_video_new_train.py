@@ -206,11 +206,15 @@ class WanTrainingModule(pl.LightningModule):
             save_path = f"video_{self.eval_numb}.mp4"
             if self.output_dir is not None:
                 save_path = os.path.join(self.output_dir, save_path)
+                os.makedirs(save_path, exist_ok=True)
             self.eval_numb += 1
             save_video(frame_list, save_path=save_path, fps=3, quality=5)
             wandb.log({"video": wandb.Video(save_path, fps=3, format="mp4")})
         except Exception as e:
             print("Encountered following excpetion while validating:", e)
+
+        # Reset training scheduler
+        self.pipe.scheduler.set_timesteps(1000, training=True)
 
     def configure_optimizers(self):
         return torch.optim.AdamW(self.trainable_modules(), lr=self.learning_rate, weight_decay=self.weight_decay)
