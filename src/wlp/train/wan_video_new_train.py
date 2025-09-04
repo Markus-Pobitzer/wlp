@@ -202,7 +202,7 @@ class WanTrainingModule(pl.LightningModule):
             prompt = batch["prompt"][0]
             input_image = batch["reference_image"]
             progress_steps = np.linspace(0, 1, num=80, dtype=np.float32).tolist()
-            frame_list = self.pipe(prompt=prompt, input_image=input_image, progress_steps=progress_steps)
+            frame_list = self.pipe(prompt=prompt, input_image=input_image, progress_steps=progress_steps, cfg_scale=1.)
             save_path = f"video_{self.eval_numb}.mp4"
             if self.output_dir is not None:
                 save_path = os.path.join(self.output_dir, save_path)
@@ -222,7 +222,8 @@ class WanTrainingModule(pl.LightningModule):
     def on_save_checkpoint(self, checkpoint):
         print(f"Original checkpoint contains {len(checkpoint.keys())}")
         # Relevant should only be checkpoint["state_dict"]
-        print(f"Checkpoint state_dict contains {len(checkpoint["state_dict"].keys())}")
+        if "state_dict" in checkpoint:
+            print(f"Checkpoint state_dict contains {len(checkpoint["state_dict"].keys())}")
         checkpoint.clear()
         print(f"Cleared checkpoint contains {len(checkpoint.keys())}")
         lora_state_dict = self.export_trainable_state_dict(self.state_dict(), remove_prefix=self.remove_prefix_in_ckpt)

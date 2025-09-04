@@ -35,7 +35,9 @@ class VideoFrameDataset(Dataset):
         self.width = width
         self.video_dirs: List[Path] = self._collect_video_dirs()
         self.debug_caption = "Painting process step by step."
-        random.shuffle(self.video_dirs)
+
+        if split == "train":
+            random.shuffle(self.video_dirs)
 
         self.frame_process = v2.Compose([
             v2.Resize(size=(height, width), antialias=True),

@@ -137,5 +137,8 @@ if __name__ == "__main__":
         accumulate_grad_batches=args.accumulate_grad_batches,
         callbacks=[pl.pytorch.callbacks.ModelCheckpoint(save_top_k=1, every_n_train_steps=100, save_weights_only=True)], # save checkpoints every_n_train_steps
         logger=logger,
+        limit_val_batches=1,
+        val_check_interval=0.1,
+        num_sanity_val_steps=1,
     )
     trainer.fit(model, dataset, val_dataloaders=val_dataset)
