@@ -15,14 +15,23 @@ from wlp.model.wan_model import WanPainterModel
 
 
 def abl_0(x: torch.Tensor, dit:WanPainterModel, progress_steps:Optional[torch.Tensor] = None,) -> torch.Tensor:
+    """Adds the progress step to the latent x before x gets concatendated and patchified."""
     if progress_steps is not None:
         # F = 81 # F % 4 == 1
         progress_steps = progress_steps.to(x.device) # [B, F]
         ps_shape = progress_steps.shape
         if len(ps_shape) == 2:
             B_p, F_p = ps_shape
+            # We need number frames to be divisible by 4
+            skip = F_p % 4
+            ps_shape = progress_steps[:, skip:]
+            F_p = F_p - skip
         elif len(ps_shape) == 1:
             B_p, F_p = 1, ps_shape[0]
+            # We need number frames to be divisible by 4
+            skip = F_p % 4
+            ps_shape = progress_steps[skip:]
+            F_p = F_p - skip
         else:
             raise ValueError(f"Unexpected tensor shape for progress_steps: {ps_shape}")
 
