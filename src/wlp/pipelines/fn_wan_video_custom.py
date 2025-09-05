@@ -45,6 +45,7 @@ def abl_0(x: torch.Tensor, dit:WanPainterModel, progress_steps:Optional[torch.Te
 
 
 def abl_1(context: torch.Tensor, dit:WanPainterModel, progress_steps:Optional[torch.Tensor] = None,) -> torch.Tensor:
+    """Concatenates the progress step with the context (prompt and clip embedding)."""
     if progress_steps is not None:
         progress_steps = progress_steps.to(context.device) # [B, F]
         ps_shape = progress_steps.shape
