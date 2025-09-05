@@ -14,7 +14,7 @@ from diffsynth.pipelines.wan_video_new import TemporalTiler_BCTHW, TeaCache
 from wlp.model.wan_model import WanPainterModel
 
 
-def abl_0(x: torch.Tesnor, dit:WanPainterModel, progress_steps:Optional[torch.Tensor] = None,) -> torch.Tensor:
+def abl_0(x: torch.Tensor, dit:WanPainterModel, progress_steps:Optional[torch.Tensor] = None,) -> torch.Tensor:
     if progress_steps is not None:
         # F = 81 # F % 4 == 1
         progress_steps = progress_steps.to(x.device) # [B, F]
@@ -122,6 +122,7 @@ def model_fn_wan_video_custom(
     if motion_bucket_id is not None and motion_controller is not None:
         t_mod = t_mod + motion_controller(motion_bucket_id).unflatten(1, (6, dit.dim))
     context = dit.text_embedding(context)
+    print(f"context: {context.shape}")
 
     # z_dim = H * W // (8 * 8 * 4)
     x = latents # [B, z_dim, F // 4 + 1, H // 8, W // 8] --> [1, 16, F // 4 + 1, 60, 104]
@@ -144,6 +145,7 @@ def model_fn_wan_video_custom(
     if clip_feature is not None and dit.require_clip_embedding:
         clip_embdding = dit.img_emb(clip_feature)
         context = torch.cat([clip_embdding, context], dim=1)
+    print(f"context: {context.shape}")
 
     # Add camera control
     x, (f, h, w) = dit.patchify(x, control_camera_latents_input)
