@@ -29,6 +29,7 @@ class WanPainterModel(WanModel):
         num_heads: int,
         num_layers: int,
         has_image_input: bool,
+        progress_steps_embedding: str,
     ):
         super().__init__(dim=dim,
         in_dim=in_dim,
@@ -41,18 +42,26 @@ class WanPainterModel(WanModel):
         num_heads=num_heads,
         num_layers=num_layers,
         has_image_input=has_image_input)
+        self.progress_steps_embedding = progress_steps_embedding
+
+        print(f"Loading WanPainterModel with progress_steps_embedding {progress_steps_embedding}")
 
         # Progress step embedding
-        self.add_time_proj = Timesteps(256, True, 0)
-        # out_dim should be w * h * c
-        # w, and h stem from patchify
-        # c == dim
-        in_channels = 4 * 256 # 4 Frames get into one dimension
-        out_dim = 16 * 60 * 104 # z_dim * (H // 8) * W // (8)
+        ts_num_channels = 256
+        self.add_time_proj = Timesteps(ts_num_channels, True, 0)
+        if progress_steps_embedding == "abl_0":
+            # out_dim should be w * h * c
+            # w, and h stem from patchify
+            # c == dim
+            in_channels = 4 * ts_num_channels # 4 Frames get into one dimension
+            out_dim = 16 * 60 * 104 # z_dim * (H // 8) * W // (8)
+        else: # abl_1
+            in_channels = ts_num_channels
+            out_dim = self.dim
         self.add_embedding = TimestepEmbedding(in_channels, in_channels, out_dim=out_dim)
 
     @staticmethod
-    def load_custom_model(model_paths: List[str], torch_dtype, device, model_resource="civitai"):
+    def load_custom_model(model_paths: List[str], torch_dtype, device, model_resource="civitai", progress_steps_embedding:str = "abl_1"):
         state_dict = {}
         for path in model_paths:
             print("path:", path)
@@ -74,7 +83,7 @@ class WanPainterModel(WanModel):
             model_state_dict, extra_kwargs = state_dict_results, {}
         torch_dtype = torch.float32 if extra_kwargs.get("upcast_to_float32", False) else torch_dtype
         with init_weights_on_device():
-            model = WanPainterModel(**extra_kwargs)
+            model = WanPainterModel(**extra_kwargs, progress_steps_embedding=progress_steps_embedding)
         if hasattr(model, "eval"):
             model = model.eval()
         missing_keys, unexpected_keys = model.load_state_dict(model_state_dict, strict=False, assign=True)

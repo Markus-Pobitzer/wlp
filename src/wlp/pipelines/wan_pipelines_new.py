@@ -28,6 +28,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         tokenizer_config: ModelConfig = ModelConfig(model_id="Wan-AI/Wan2.1-T2V-1.3B", origin_file_pattern="google/*"),
         redirect_common_files: bool = True,
         use_usp=False,
+        progress_steps_embedding: str = "abl_1",
     ):
         # Redirect model path
         if redirect_common_files:
@@ -71,7 +72,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         for model_path, model_name_ in zip(model_manager.model_path, model_manager.model_name):
             if "wan_video_dit" == model_name_:
                 fetched_model_paths.append(model_path)
-        pipe.dit = WanPainterModel.load_custom_model(model_paths=fetched_model_paths, device=device, torch_dtype=torch_dtype)
+        pipe.dit = WanPainterModel.load_custom_model(model_paths=fetched_model_paths, device=device, torch_dtype=torch_dtype, progress_steps_embedding=progress_steps_embedding)
 
         pipe.vae = model_manager.fetch_model("wan_video_vae")
         pipe.image_encoder = model_manager.fetch_model("wan_video_image_encoder")

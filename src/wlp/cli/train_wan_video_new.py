@@ -84,6 +84,13 @@ def wan_parser():
         default="wandb",
         help="The weight of the LoRA update matrices.",
     )
+    parser.add_argument(
+        "--progress_steps_embedding",
+        type=str,
+        default="abl_1",
+        choices=["abl_0", "abl_1"],
+        help="How the progress step gets embedded.",
+    )
     return parser
 
 
@@ -119,6 +126,7 @@ if __name__ == "__main__":
         weight_decay=args.weight_decay,
         output_dir=args.output_path,
         remove_prefix_in_ckpt=args.remove_prefix_in_ckpt,
+        progress_steps_embedding=args.progress_steps_embedding,
     )
     if args.logger == "wandb":
         logger = WandbLogger(name="wlp", project="wlp-finetune")

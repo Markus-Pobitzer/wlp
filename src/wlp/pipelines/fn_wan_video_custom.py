@@ -44,6 +44,26 @@ def abl_0(x: torch.Tensor, dit:WanPainterModel, progress_steps:Optional[torch.Te
     return x
 
 
+def abl_1(context: torch.Tensor, dit:WanPainterModel, progress_steps:Optional[torch.Tensor] = None,) -> torch.Tensor:
+    if progress_steps is not None:
+        progress_steps = progress_steps.to(context.device) # [B, F]
+        ps_shape = progress_steps.shape
+        if len(ps_shape) == 2:
+            B_p, F_p = ps_shape
+        elif len(ps_shape) == 1:
+            B_p, F_p = 1, ps_shape[0]
+        else:
+            raise ValueError(f"Unexpected tensor shape for progress_steps: {ps_shape}")
+
+        progress_steps = progress_steps.view(-1)
+        progress_steps = dit.add_time_proj(progress_steps).to(dtype=context.dtype, device=context.device)
+        progress_steps = progress_steps.view(B_p, F_p, -1) # [B, F, D_add]
+        progress_steps = dit.add_embedding(progress_steps) # [B, F, dit.dim]
+        context = torch.cat([progress_steps, context], dim=1)
+
+    return context
+
+
 def model_fn_wan_video_custom(
     dit: WanPainterModel,
     motion_controller: WanMotionControllerModel = None, # type: ignore
@@ -67,7 +87,6 @@ def model_fn_wan_video_custom(
     control_camera_latents_input = None,
     fuse_vae_embedding_in_latents: bool = False,
     progress_steps:Optional[torch.Tensor] = None,
-    progress_steps_embedding: str = "abl_0",
     **kwargs,
 ):
     if sliding_window_size is not None and sliding_window_stride is not None:
@@ -126,7 +145,7 @@ def model_fn_wan_video_custom(
 
     # z_dim = H * W // (8 * 8 * 4)
     x = latents # [B, z_dim, F // 4 + 1, H // 8, W // 8] --> [1, 16, F // 4 + 1, 60, 104]
-    if progress_steps_embedding == "abl_0":
+    if dit.progress_steps_embedding == "abl_0":
         x = abl_0(x=x, dit=dit, progress_steps=progress_steps)
 
     # Merged cfg
@@ -145,6 +164,9 @@ def model_fn_wan_video_custom(
     if clip_feature is not None and dit.require_clip_embedding:
         clip_embdding = dit.img_emb(clip_feature)
         context = torch.cat([clip_embdding, context], dim=1)
+    print(f"context: {context.shape}")
+    if dit.progress_steps_embedding == "abl_1":
+        context = abl_1(context=context, dit=dit, progress_steps=progress_steps)
     print(f"context: {context.shape}")
 
     # Add camera control

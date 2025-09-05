@@ -36,6 +36,7 @@ class WanTrainingModule(pl.LightningModule):
         weight_decay=0,
         output_dir:Optional[str] = None,
         remove_prefix_in_ckpt: str = "pipe.dit.",
+        progress_steps_embedding: str = "abl_1",
     ):
         super().__init__()
         self.learning_rate = learning_rate
@@ -52,7 +53,7 @@ class WanTrainingModule(pl.LightningModule):
             model_id_with_origin_paths = model_id_with_origin_paths.split(",")
             model_configs += [ModelConfig(model_id=i.split(":")[0], origin_file_pattern=i.split(":")[1]) for i in model_id_with_origin_paths]
 
-        self.pipe = WanPainterVideoPipeline.from_pretrained(torch_dtype=torch.bfloat16, device="cpu", model_configs=model_configs)
+        self.pipe = WanPainterVideoPipeline.from_pretrained(torch_dtype=torch.bfloat16, device="cpu", model_configs=model_configs, progress_steps_embedding=progress_steps_embedding)
 
         # Reset training scheduler
         self.pipe.scheduler.set_timesteps(1000, training=True)
