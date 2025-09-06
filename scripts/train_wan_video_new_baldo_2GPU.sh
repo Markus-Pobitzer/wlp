@@ -3,7 +3,7 @@
 #SBATCH -J wlp_new
 #SBATCH -t 24:00:00
 #SBATCH -N 1
-#SBATCH -n 4
+#SBATCH -n 2
 #SBATCH --gres=gpu:a100.80:2
 #SBATCH --mem-per-gpu=48G
 #SBATCH --ntasks-per-node=2
