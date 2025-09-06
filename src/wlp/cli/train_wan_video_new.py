@@ -94,7 +94,6 @@ def wan_parser():
     )
     return parser
 
-import pytorch_lightning as pl
 import torch
 from torch import nn
 
