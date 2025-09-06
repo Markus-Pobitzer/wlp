@@ -1,6 +1,7 @@
 import argparse
 import torch, os, json
 import lightning as pl
+from lightning.pytorch.strategies import DeepSpeedStrategy
 from diffsynth import load_state_dict
 from diffsynth.pipelines.wan_video_new import WanVideoPipeline, ModelConfig
 from diffsynth.trainers.utils import DiffusionTrainingModule, VideoDataset, ModelLogger, launch_training_task
@@ -149,4 +150,8 @@ if __name__ == "__main__":
         val_check_interval=0.1,
         num_sanity_val_steps=1,
     )
+    print(f"Current trainer strategy: {type(trainer.strategy).__name__}")
+    if isinstance(trainer.strategy, DeepSpeedStrategy):
+        print(f"Setting exclued_frozen_parameters from {trainer.strategy.exclude_frozen_parameters} to True.")
+        trainer.strategy.exclude_frozen_parameters = True
     trainer.fit(model, dataset, val_dataloaders=val_dataset)
