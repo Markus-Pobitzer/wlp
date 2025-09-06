@@ -94,6 +94,32 @@ def wan_parser():
     )
     return parser
 
+import pytorch_lightning as pl
+import torch
+from torch import nn
+
+class Debug(pl.LightningModule):
+    def __init__(self):
+        super().__init__()
+        # A simple linear layer for debugging
+        self.layer = nn.Linear(10, 1)
+
+    def trainable_modules(self):
+        trainable_modules = filter(lambda p: p.requires_grad, self.parameters())
+        return trainable_modules
+
+    def forward(self, x):
+        return self.layer(x)
+
+    def training_step(self, batch, batch_idx):
+        x, y = batch
+        y_hat = self(x)
+        loss = nn.functional.mse_loss(y_hat, y)
+        self.log("train_loss", loss)
+        return loss
+
+    def configure_optimizers(self):
+        return torch.optim.SGD(self.parameters(), lr=0.01)
 
 
 if __name__ == "__main__":
@@ -111,24 +137,26 @@ if __name__ == "__main__":
         num_workers=args.dataloader_num_workers
     )
     """
-    model = WanTrainingModule(
-        model_paths=args.model_paths,
-        model_id_with_origin_paths=args.model_id_with_origin_paths,
-        trainable_models=args.trainable_models,
-        lora_base_model=args.lora_base_model,
-        lora_target_modules=args.lora_target_modules,
-        lora_rank=args.lora_rank,
-        lora_checkpoint=args.lora_checkpoint,
-        use_gradient_checkpointing_offload=args.use_gradient_checkpointing_offload,
-        extra_inputs=args.extra_inputs,
-        max_timestep_boundary=args.max_timestep_boundary,
-        min_timestep_boundary=args.min_timestep_boundary,
-        learning_rate=args.learning_rate,
-        weight_decay=args.weight_decay,
-        output_dir=args.output_path,
-        remove_prefix_in_ckpt=args.remove_prefix_in_ckpt,
-        progress_steps_embedding=args.progress_steps_embedding,
-    )
+    model = Debug()
+    if False:
+        model = WanTrainingModule(
+            model_paths=args.model_paths,
+            model_id_with_origin_paths=args.model_id_with_origin_paths,
+            trainable_models=args.trainable_models,
+            lora_base_model=args.lora_base_model,
+            lora_target_modules=args.lora_target_modules,
+            lora_rank=args.lora_rank,
+            lora_checkpoint=args.lora_checkpoint,
+            use_gradient_checkpointing_offload=args.use_gradient_checkpointing_offload,
+            extra_inputs=args.extra_inputs,
+            max_timestep_boundary=args.max_timestep_boundary,
+            min_timestep_boundary=args.min_timestep_boundary,
+            learning_rate=args.learning_rate,
+            weight_decay=args.weight_decay,
+            output_dir=args.output_path,
+            remove_prefix_in_ckpt=args.remove_prefix_in_ckpt,
+            progress_steps_embedding=args.progress_steps_embedding,
+        )
     if args.logger == "wandb":
         logger = WandbLogger(name="wlp", project="wlp-finetune")
     else:
