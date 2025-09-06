@@ -151,7 +151,9 @@ if __name__ == "__main__":
         num_sanity_val_steps=1,
     )
     print(f"Current trainer strategy: {type(trainer.strategy).__name__}")
-    if isinstance(trainer.strategy, DeepSpeedStrategy):
+    attrs = vars(trainer.strategy)
+    print(', '.join("%s: %s" % item for item in attrs.items()))
+    if False and isinstance(trainer.strategy, DeepSpeedStrategy):
         print(f"Setting exclued_frozen_parameters from {trainer.strategy.exclude_frozen_parameters} to True.")
         trainer.strategy.exclude_frozen_parameters = True
     trainer.fit(model, dataset, val_dataloaders=val_dataset)
