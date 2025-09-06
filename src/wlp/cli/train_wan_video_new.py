@@ -163,6 +163,7 @@ if __name__ == "__main__":
 
     optimizer = torch.optim.AdamW(model.trainable_modules(), lr=args.learning_rate, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.ConstantLR(optimizer)
+
     trainer = pl.Trainer(
         max_epochs=args.max_epochs,
         accelerator="gpu",
@@ -178,11 +179,6 @@ if __name__ == "__main__":
         num_sanity_val_steps=1,
     )
     print(f"Current trainer strategy: {type(trainer.strategy).__name__}")
-    print(f"Current checkpoint connector: {type(trainer._checkpoint_connector).__name__}")
-    attrs = vars(trainer.strategy)
-    print(', '.join("%s: %s" % item for item in attrs.items()))
-    # Make sure strategy is initalized
-    trainer.strategy.barrier()
     if isinstance(trainer.strategy, DeepSpeedStrategy):
         print(f"Setting exclued_frozen_parameters from {trainer.strategy.exclude_frozen_parameters} to True.")
         trainer.strategy.exclude_frozen_parameters = True
