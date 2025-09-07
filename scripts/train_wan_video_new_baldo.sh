@@ -5,7 +5,7 @@
 #SBATCH -N 1
 #SBATCH -n 4
 #SBATCH --gres=gpu:a100.80:4
-#SBATCH --mem-per-gpu=64G
+#SBATCH --mem=256G
 #SBATCH --ntasks-per-node=4
 #SBATCH --cpus-per-task=4
 #SBATCH -o slurm_log/slurm-%j.out
