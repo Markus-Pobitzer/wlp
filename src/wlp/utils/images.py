@@ -1,13 +1,10 @@
 """Utiltiy functions for images."""
 
 from PIL import Image
-from typing import Tuple
+
 
 def resize_and_center_crop_pil(
-    image: Image.Image,
-    target_width: int,
-    target_height: int,
-    resample: int = Image.Resampling.LANCZOS
+    image: Image.Image, target_width: int, target_height: int, resample: int = Image.Resampling.LANCZOS
 ) -> Image.Image:
     """
     Resize an image while maintaining aspect ratio, then center crop to target dimensions.
@@ -37,7 +34,6 @@ def resize_and_center_crop_pil(
     cropped_image = resized_image.crop((left, top, right, bottom))
 
     return cropped_image
-
 
 
 def pil_transform(image: Image.Image, resolution: int):

@@ -1,17 +1,21 @@
-import pickle
-from pathlib import Path
-from typing import List, Any
 import logging
-import torch
-from torch.utils.data import Dataset
+import pickle
 import random
-from PIL import Image
-from torchvision.transforms import v2
 from io import BytesIO
+from pathlib import Path
+from typing import Any, List
+
+import torch
+from PIL import Image
+from torch.utils.data import Dataset
+from torchvision.transforms import v2
+
 from wlp.utils.frame_sampler import sample_block_indices
 from wlp.utils.images import resize_and_center_crop_pil
 
+
 logger = logging.getLogger(__name__)
+
 
 class VideoFrameDataset(Dataset):
     """
@@ -26,7 +30,7 @@ class VideoFrameDataset(Dataset):
         split (str): Either 'train' or 'test'.
     """
 
-    def __init__(self, dataset_dir: str, max_num_frames:int =81, height=480, width=832, split: str="train"):
+    def __init__(self, dataset_dir: str, max_num_frames: int = 81, height=480, width=832, split: str = "train"):
         assert split in ["train", "test"], "Split must be 'train' or 'test'"
         self.dataset_dir = Path(dataset_dir)
         self.split = split
@@ -39,11 +43,14 @@ class VideoFrameDataset(Dataset):
         if split == "train":
             random.shuffle(self.video_dirs)
 
-        self.frame_process = v2.Compose([
-            v2.Resize(size=(height, width), antialias=True),
-            v2.ToImage(), v2.ToDtype(torch.float32, scale=True),
-            v2.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5]),
-        ])
+        self.frame_process = v2.Compose(
+            [
+                v2.Resize(size=(height, width), antialias=True),
+                v2.ToImage(),
+                v2.ToDtype(torch.float32, scale=True),
+                v2.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5]),
+            ]
+        )
 
     def _collect_video_dirs(self) -> List[Path]:
         """Collects all video subdirectories under the split."""
@@ -99,18 +106,20 @@ class VideoFrameDataset(Dataset):
             # Namely what happens with the one frame that does not get assigned a frame progress?!
             # frame_progress = frame_progress[:-1]
 
-            reference_img = resize_and_center_crop_pil(reference_frame, target_width=self.width, target_height=self.height)
+            reference_img = resize_and_center_crop_pil(
+                reference_frame, target_width=self.width, target_height=self.height
+            )
             # To tensor
             # It seems like we need the PIL images
             # video_data = torch.stack([self.frame_process(img) for img in frame_img_list], dim=0)
             # video_data = video_data.permute(1,0,2,3) # [C, N, H, W]
             # reference_tensor = self.frame_process(reference_img) # [C, H, W]
-            frame_progress_data = torch.tensor(frame_progress) # [N]
+            frame_progress_data = torch.tensor(frame_progress)  # [N]
 
         except Exception as e:
             logger.error(f"While loading data for video {video_dir} an error occurred: {e}")
             # Better to raise an error as long as we do not have a workaround
-            raise(ValueError(e))
+            raise (ValueError(e))
 
         return {
             # "video_dir": video_dir,

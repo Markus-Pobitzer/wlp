@@ -1,18 +1,10 @@
+from typing import List, Optional, Tuple
+
+import torch
+from diffsynth.models.utils import init_weights_on_device, load_state_dict
 from diffsynth.models.wan_video_dit import WanModel, sinusoidal_embedding_1d
-from typing import Tuple
-import torch
-from typing import Tuple, Optional
-from typing import List, Optional, Tuple, Union
-from einops import rearrange
-import numpy as np
-import torch
-import torch.nn.functional as F
-from torch import nn
-import math
 from diffusers.models.embeddings import TimestepEmbedding, Timesteps
-
-
-from diffsynth.models.utils import load_state_dict, init_weights_on_device
+from einops import rearrange
 
 
 class WanPainterModel(WanModel):
@@ -31,17 +23,19 @@ class WanPainterModel(WanModel):
         has_image_input: bool,
         progress_steps_embedding: str,
     ):
-        super().__init__(dim=dim,
-        in_dim=in_dim,
-        ffn_dim=ffn_dim,
-        out_dim=out_dim,
-        text_dim=text_dim,
-        freq_dim=freq_dim,
-        eps=eps,
-        patch_size=patch_size,
-        num_heads=num_heads,
-        num_layers=num_layers,
-        has_image_input=has_image_input)
+        super().__init__(
+            dim=dim,
+            in_dim=in_dim,
+            ffn_dim=ffn_dim,
+            out_dim=out_dim,
+            text_dim=text_dim,
+            freq_dim=freq_dim,
+            eps=eps,
+            patch_size=patch_size,
+            num_heads=num_heads,
+            num_layers=num_layers,
+            has_image_input=has_image_input,
+        )
         self.progress_steps_embedding = progress_steps_embedding
 
         print(f"Loading WanPainterModel with progress_steps_embedding {progress_steps_embedding}")
@@ -53,15 +47,17 @@ class WanPainterModel(WanModel):
             # out_dim should be w * h * c
             # w, and h stem from patchify
             # c == dim
-            in_channels = 4 * ts_num_channels # 4 Frames get into one dimension
-            out_dim = 16 * 60 * 104 # z_dim * (H // 8) * W // (8)
-        else: # abl_1
+            in_channels = 4 * ts_num_channels  # 4 Frames get into one dimension
+            out_dim = 16 * 60 * 104  # z_dim * (H // 8) * W // (8)
+        else:  # abl_1
             in_channels = ts_num_channels
             out_dim = self.dim
         self.add_embedding = TimestepEmbedding(in_channels, in_channels, out_dim=out_dim)
 
     @staticmethod
-    def load_custom_model(model_paths: List[str], torch_dtype, device, model_resource="civitai", progress_steps_embedding:str = "abl_1"):
+    def load_custom_model(
+        model_paths: List[str], torch_dtype, device, model_resource="civitai", progress_steps_embedding: str = "abl_1"
+    ):
         state_dict = {}
         for path in model_paths:
             print("path:", path)
@@ -103,19 +99,19 @@ class WanPainterModel(WanModel):
         model = model.to(dtype=torch_dtype, device=device)
         return model
 
-    def forward(self,
-                x: torch.Tensor,
-                timestep: torch.Tensor,
-                context: torch.Tensor,
-                clip_feature: Optional[torch.Tensor] = None,
-                y: Optional[torch.Tensor] = None,
-                use_gradient_checkpointing: bool = False,
-                use_gradient_checkpointing_offload: bool = False,
-                progress_steps:Optional[torch.Tensor] = None,
-                **kwargs,
-                ):
-        t = self.time_embedding(
-            sinusoidal_embedding_1d(self.freq_dim, timestep))
+    def forward(
+        self,
+        x: torch.Tensor,
+        timestep: torch.Tensor,
+        context: torch.Tensor,
+        clip_feature: Optional[torch.Tensor] = None,
+        y: Optional[torch.Tensor] = None,
+        use_gradient_checkpointing: bool = False,
+        use_gradient_checkpointing_offload: bool = False,
+        progress_steps: Optional[torch.Tensor] = None,
+        **kwargs,
+    ):
+        t = self.time_embedding(sinusoidal_embedding_1d(self.freq_dim, timestep))
         t_mod = self.time_projection(t).unflatten(1, (6, self.dim))
         context = self.text_embedding(context)
 
@@ -143,19 +139,27 @@ class WanPainterModel(WanModel):
             print(f"progress_steps: {progress_steps.shape}    {progress_steps.dtype}")
             progress_steps = self.add_embedding(progress_steps)
             print(f"progress_steps: {progress_steps.shape}")
-            condition = rearrange(progress_steps, 'b f (h w c) -> b (f h w) c', h=h, w=w, c=c).contiguous().to(x)
+            condition = rearrange(progress_steps, "b f (h w c) -> b (f h w) c", h=h, w=w, c=c).contiguous().to(x)
             print(f"condition: {condition.shape}")
             x = condition + x
 
-        freqs = torch.cat([
-            self.freqs[0][:f].view(f, 1, 1, -1).expand(f, h, w, -1),
-            self.freqs[1][:h].view(1, h, 1, -1).expand(f, h, w, -1),
-            self.freqs[2][:w].view(1, 1, w, -1).expand(f, h, w, -1)
-        ], dim=-1).reshape(f * h * w, 1, -1).to(x.device)
+        freqs = (
+            torch.cat(
+                [
+                    self.freqs[0][:f].view(f, 1, 1, -1).expand(f, h, w, -1),
+                    self.freqs[1][:h].view(1, h, 1, -1).expand(f, h, w, -1),
+                    self.freqs[2][:w].view(1, 1, w, -1).expand(f, h, w, -1),
+                ],
+                dim=-1,
+            )
+            .reshape(f * h * w, 1, -1)
+            .to(x.device)
+        )
 
         def create_custom_forward(module):
             def custom_forward(*inputs):
                 return module(*inputs)
+
             return custom_forward
 
         for block in self.blocks:
@@ -164,13 +168,19 @@ class WanPainterModel(WanModel):
                     with torch.autograd.graph.save_on_cpu():
                         x = torch.utils.checkpoint.checkpoint(
                             create_custom_forward(block),
-                            x, context, t_mod, freqs,
+                            x,
+                            context,
+                            t_mod,
+                            freqs,
                             use_reentrant=False,
                         )
                 else:
                     x = torch.utils.checkpoint.checkpoint(
                         create_custom_forward(block),
-                        x, context, t_mod, freqs,
+                        x,
+                        context,
+                        t_mod,
+                        freqs,
                         use_reentrant=False,
                     )
             else:

@@ -1,32 +1,31 @@
-import torch, os, json
-import lightning as pl
-from diffsynth import save_video
-from diffsynth import load_state_dict
-from diffsynth.pipelines.wan_video_new import WanVideoPipeline, ModelConfig
-from diffsynth.trainers.utils import DiffusionTrainingModule, VideoDataset, ModelLogger, launch_training_task, wan_parser
-from wlp.pipelines.wan_pipelines_new import WanPainterVideoPipeline
-import imageio, os, torch, warnings, torchvision, argparse, json
-from peft import LoraConfig, inject_adapter_in_model
-from PIL import Image
-import pandas as pd
-from tqdm import tqdm
-from accelerate import Accelerator
-from accelerate.utils import DistributedDataParallelKwargs
-from wlp.dataset.video_pkl_dataset import VideoFrameDataset
-from lightning.pytorch.loggers import WandbLogger
-import numpy as np
+import json
+import os
 from typing import Optional
-import wandb
-os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
+import lightning as pl
+import numpy as np
+import torch
+import wandb
+from diffsynth import load_state_dict, save_video
+from diffsynth.pipelines.wan_video_new import ModelConfig
+from peft import LoraConfig, inject_adapter_in_model
+
+from wlp.pipelines.wan_pipelines_new import WanPainterVideoPipeline
+
+
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 
 class WanTrainingModule(pl.LightningModule):
     def __init__(
         self,
-        model_paths=None, model_id_with_origin_paths=None,
+        model_paths=None,
+        model_id_with_origin_paths=None,
         trainable_models=None,
-        lora_base_model=None, lora_target_modules="q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2", lora_rank=32, lora_checkpoint=None,
+        lora_base_model=None,
+        lora_target_modules="q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2",
+        lora_rank=32,
+        lora_checkpoint=None,
         use_gradient_checkpointing=True,
         use_gradient_checkpointing_offload=False,
         extra_inputs=None,
@@ -34,7 +33,7 @@ class WanTrainingModule(pl.LightningModule):
         min_timestep_boundary=0.0,
         learning_rate=1e-4,
         weight_decay=0,
-        output_dir:Optional[str] = None,
+        output_dir: Optional[str] = None,
         remove_prefix_in_ckpt: str = "pipe.dit.",
         progress_steps_embedding: str = "abl_1",
     ):
@@ -51,9 +50,17 @@ class WanTrainingModule(pl.LightningModule):
             model_configs += [ModelConfig(path=path) for path in model_paths]
         if model_id_with_origin_paths is not None:
             model_id_with_origin_paths = model_id_with_origin_paths.split(",")
-            model_configs += [ModelConfig(model_id=i.split(":")[0], origin_file_pattern=i.split(":")[1]) for i in model_id_with_origin_paths]
+            model_configs += [
+                ModelConfig(model_id=i.split(":")[0], origin_file_pattern=i.split(":")[1])
+                for i in model_id_with_origin_paths
+            ]
 
-        self.pipe = WanPainterVideoPipeline.from_pretrained(torch_dtype=torch.bfloat16, device="cpu", model_configs=model_configs, progress_steps_embedding=progress_steps_embedding)
+        self.pipe = WanPainterVideoPipeline.from_pretrained(
+            torch_dtype=torch.bfloat16,
+            device="cpu",
+            model_configs=model_configs,
+            progress_steps_embedding=progress_steps_embedding,
+        )
 
         # Reset training scheduler
         self.pipe.scheduler.set_timesteps(1000, training=True)
@@ -64,9 +71,7 @@ class WanTrainingModule(pl.LightningModule):
         # Add LoRA to the base models
         if lora_base_model is not None:
             model = self.add_lora_to_model(
-                getattr(self.pipe, lora_base_model),
-                target_modules=lora_target_modules.split(","),
-                lora_rank=lora_rank
+                getattr(self.pipe, lora_base_model), target_modules=lora_target_modules.split(","), lora_rank=lora_rank
             )
             if lora_checkpoint is not None:
                 state_dict = load_state_dict(lora_checkpoint)
@@ -114,12 +119,13 @@ class WanTrainingModule(pl.LightningModule):
         new_state_dict = {}
         for key, value in state_dict.items():
             if "lora_A.weight" in key or "lora_B.weight" in key:
-                new_key = key.replace("lora_A.weight", "lora_A.default.weight").replace("lora_B.weight", "lora_B.default.weight")
+                new_key = key.replace("lora_A.weight", "lora_A.default.weight").replace(
+                    "lora_B.weight", "lora_B.default.weight"
+                )
                 new_state_dict[new_key] = value
             elif "lora_A.default.weight" in key or "lora_B.default.weight" in key:
                 new_state_dict[key] = value
         return new_state_dict
-
 
     def export_trainable_state_dict(self, state_dict, remove_prefix=None):
         trainable_param_names = self.trainable_param_names()
@@ -128,7 +134,7 @@ class WanTrainingModule(pl.LightningModule):
             state_dict_ = {}
             for name, param in state_dict.items():
                 if name.startswith(remove_prefix):
-                    name = name[len(remove_prefix):]
+                    name = name[len(remove_prefix) :]
                 state_dict_[name] = param
             state_dict = state_dict_
         return state_dict
@@ -176,12 +182,14 @@ class WanTrainingModule(pl.LightningModule):
 
         # Pipeline units will automatically process the input parameters.
         for unit in self.pipe.units:
-            inputs_shared, inputs_posi, inputs_nega = self.pipe.unit_runner(unit, self.pipe, inputs_shared, inputs_posi, inputs_nega)
+            inputs_shared, inputs_posi, inputs_nega = self.pipe.unit_runner(
+                unit, self.pipe, inputs_shared, inputs_posi, inputs_nega
+            )
         return {**inputs_shared, **inputs_posi}
 
-
     def forward(self, data, inputs=None):
-        if inputs is None: inputs = self.forward_preprocess(data)
+        if inputs is None:
+            inputs = self.forward_preprocess(data)
         models = {name: getattr(self.pipe, name) for name in self.pipe.in_iteration_models}
         # print("input_latents:", inputs["input_latents"].shape)
         # print("noise:", inputs["noise"].shape)
@@ -203,7 +211,9 @@ class WanTrainingModule(pl.LightningModule):
             prompt = batch["prompt"][0]
             input_image = batch["reference_image"]
             progress_steps = np.linspace(0, 1, num=80, dtype=np.float32).tolist()
-            frame_list = self.pipe(prompt=prompt, input_image=input_image, progress_steps=progress_steps, cfg_scale=1.)
+            frame_list = self.pipe(
+                prompt=prompt, input_image=input_image, progress_steps=progress_steps, cfg_scale=1.0
+            )
             save_path = f"video_{self.eval_numb}.mp4"
             if self.output_dir is not None:
                 save_path = os.path.join(self.output_dir, save_path)

@@ -1,21 +1,17 @@
-import types
-from diffsynth.models import ModelManager
-import torch, os
-from einops import rearrange
-from tqdm import tqdm
-import torch.nn as nn
-from typing import Union, Optional, Literal, List
-from PIL import Image
+from typing import List, Literal, Optional, Union
 
+import torch
+from diffsynth.models import ModelManager
 from diffsynth.pipelines.wan_video_new import WanVideoPipeline
 from diffsynth.utils import ModelConfig
-from diffsynth.pipelines.wan_video import TeaCache
+from PIL import Image
+from tqdm import tqdm
+
 from wlp.model.wan_model import WanPainterModel
 from wlp.pipelines.fn_wan_video_custom import model_fn_wan_video_custom
 
 
 class WanPainterVideoPipeline(WanVideoPipeline):
-
     def __init__(self, device="cuda", torch_dtype=torch.float16, tokenizer_path=None):
         super().__init__(device=device, torch_dtype=torch_dtype, tokenizer_path=tokenizer_path)
         self.model_fn = model_fn_wan_video_custom
@@ -40,13 +36,19 @@ class WanPainterVideoPipeline(WanVideoPipeline):
             for model_config in model_configs:
                 if model_config.origin_file_pattern is None or model_config.model_id is None:
                     continue
-                if model_config.origin_file_pattern in redirect_dict and model_config.model_id != redirect_dict[model_config.origin_file_pattern]:
-                    print(f"To avoid repeatedly downloading model files, ({model_config.model_id}, {model_config.origin_file_pattern}) is redirected to ({redirect_dict[model_config.origin_file_pattern]}, {model_config.origin_file_pattern}). You can use `redirect_common_files=False` to disable file redirection.")
+                if (
+                    model_config.origin_file_pattern in redirect_dict
+                    and model_config.model_id != redirect_dict[model_config.origin_file_pattern]
+                ):
+                    print(
+                        f"To avoid repeatedly downloading model files, ({model_config.model_id}, {model_config.origin_file_pattern}) is redirected to ({redirect_dict[model_config.origin_file_pattern]}, {model_config.origin_file_pattern}). You can use `redirect_common_files=False` to disable file redirection."
+                    )
                     model_config.model_id = redirect_dict[model_config.origin_file_pattern]
 
         # Initialize pipeline
         pipe = WanPainterVideoPipeline(device=device, torch_dtype=torch_dtype)
-        if use_usp: pipe.initialize_usp()
+        if use_usp:
+            pipe.initialize_usp()
 
         # Download and load models
         model_manager = ModelManager()
@@ -55,7 +57,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
             model_manager.load_model(
                 model_config.path,
                 device=model_config.offload_device or device,
-                torch_dtype=model_config.offload_dtype or torch_dtype
+                torch_dtype=model_config.offload_dtype or torch_dtype,
             )
 
         # Load models
@@ -72,7 +74,12 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         for model_path, model_name_ in zip(model_manager.model_path, model_manager.model_name):
             if "wan_video_dit" == model_name_:
                 fetched_model_paths.append(model_path)
-        pipe.dit = WanPainterModel.load_custom_model(model_paths=fetched_model_paths, device=device, torch_dtype=torch_dtype, progress_steps_embedding=progress_steps_embedding)
+        pipe.dit = WanPainterModel.load_custom_model(
+            model_paths=fetched_model_paths,
+            device=device,
+            torch_dtype=torch_dtype,
+            progress_steps_embedding=progress_steps_embedding,
+        )
 
         pipe.vae = model_manager.fetch_model("wan_video_vae")
         pipe.image_encoder = model_manager.fetch_model("wan_video_image_encoder")
@@ -90,9 +97,9 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         pipe.prompter.fetch_tokenizer(tokenizer_config.path)
 
         # Unified Sequence Parallel
-        if use_usp: pipe.enable_usp()
+        if use_usp:
+            pipe.enable_usp()
         return pipe
-
 
     @torch.no_grad()
     def __call__(
@@ -111,9 +118,31 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         control_video: Optional[list[Image.Image]] = None,
         reference_image: Optional[Image.Image] = None,
         # Camera control
-        camera_control_direction: Optional[Literal["Left", "Right", "Up", "Down", "LeftUp", "LeftDown", "RightUp", "RightDown"]] = None,
-        camera_control_speed: Optional[float] = 1/54,
-        camera_control_origin: Optional[tuple] = (0, 0.532139961, 0.946026558, 0.5, 0.5, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0),
+        camera_control_direction: Optional[
+            Literal["Left", "Right", "Up", "Down", "LeftUp", "LeftDown", "RightUp", "RightDown"]
+        ] = None,
+        camera_control_speed: Optional[float] = 1 / 54,
+        camera_control_origin: Optional[tuple] = (
+            0,
+            0.532139961,
+            0.946026558,
+            0.5,
+            0.5,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+        ),
         # VACE
         vace_video: Optional[list[Image.Image]] = None,
         vace_video_mask: Optional[Image.Image] = None,
@@ -156,41 +185,65 @@ class WanPainterVideoPipeline(WanVideoPipeline):
 
         # progress_steps
         if progress_steps is not None:
-            progress_steps = torch.tensor(progress_steps) # type: ignore
+            progress_steps = torch.tensor(progress_steps)  # type: ignore
         # Inputs
         inputs_posi = {
             "prompt": prompt,
-            "tea_cache_l1_thresh": tea_cache_l1_thresh, "tea_cache_model_id": tea_cache_model_id, "num_inference_steps": num_inference_steps,
+            "tea_cache_l1_thresh": tea_cache_l1_thresh,
+            "tea_cache_model_id": tea_cache_model_id,
+            "num_inference_steps": num_inference_steps,
         }
         inputs_nega = {
             "negative_prompt": negative_prompt,
-            "tea_cache_l1_thresh": tea_cache_l1_thresh, "tea_cache_model_id": tea_cache_model_id, "num_inference_steps": num_inference_steps,
+            "tea_cache_l1_thresh": tea_cache_l1_thresh,
+            "tea_cache_model_id": tea_cache_model_id,
+            "num_inference_steps": num_inference_steps,
         }
         inputs_shared = {
             "input_image": input_image,
             "end_image": end_image,
-            "input_video": input_video, "denoising_strength": denoising_strength,
-            "control_video": control_video, "reference_image": reference_image,
-            "camera_control_direction": camera_control_direction, "camera_control_speed": camera_control_speed, "camera_control_origin": camera_control_origin,
-            "vace_video": vace_video, "vace_video_mask": vace_video_mask, "vace_reference_image": vace_reference_image, "vace_scale": vace_scale,
-            "seed": seed, "rand_device": rand_device,
-            "height": height, "width": width, "num_frames": num_frames,
-            "cfg_scale": cfg_scale, "cfg_merge": cfg_merge,
+            "input_video": input_video,
+            "denoising_strength": denoising_strength,
+            "control_video": control_video,
+            "reference_image": reference_image,
+            "camera_control_direction": camera_control_direction,
+            "camera_control_speed": camera_control_speed,
+            "camera_control_origin": camera_control_origin,
+            "vace_video": vace_video,
+            "vace_video_mask": vace_video_mask,
+            "vace_reference_image": vace_reference_image,
+            "vace_scale": vace_scale,
+            "seed": seed,
+            "rand_device": rand_device,
+            "height": height,
+            "width": width,
+            "num_frames": num_frames,
+            "cfg_scale": cfg_scale,
+            "cfg_merge": cfg_merge,
             "sigma_shift": sigma_shift,
             "motion_bucket_id": motion_bucket_id,
-            "tiled": tiled, "tile_size": tile_size, "tile_stride": tile_stride,
-            "sliding_window_size": sliding_window_size, "sliding_window_stride": sliding_window_stride,
+            "tiled": tiled,
+            "tile_size": tile_size,
+            "tile_stride": tile_stride,
+            "sliding_window_size": sliding_window_size,
+            "sliding_window_stride": sliding_window_stride,
             "progress_steps": progress_steps,
         }
         for unit in self.units:
-            inputs_shared, inputs_posi, inputs_nega = self.unit_runner(unit, self, inputs_shared, inputs_posi, inputs_nega) # type: ignore
+            inputs_shared, inputs_posi, inputs_nega = self.unit_runner(
+                unit, self, inputs_shared, inputs_posi, inputs_nega
+            )  # type: ignore
 
         # Denoise
         self.load_models_to_device(self.in_iteration_models)
         models = {name: getattr(self, name) for name in self.in_iteration_models}
         for progress_id, timestep in enumerate(progress_bar_cmd(self.scheduler.timesteps)):
             # Switch DiT if necessary
-            if timestep.item() < switch_DiT_boundary * self.scheduler.num_train_timesteps and self.dit2 is not None and not models["dit"] is self.dit2:
+            if (
+                timestep.item() < switch_DiT_boundary * self.scheduler.num_train_timesteps
+                and self.dit2 is not None
+                and models["dit"] is not self.dit2
+            ):
                 self.load_models_to_device(self.in_iteration_models_2)
                 models["dit"] = self.dit2
 
@@ -209,7 +262,9 @@ class WanPainterVideoPipeline(WanVideoPipeline):
                 noise_pred = noise_pred_posi
 
             # Scheduler
-            inputs_shared["latents"] = self.scheduler.step(noise_pred, self.scheduler.timesteps[progress_id], inputs_shared["latents"])
+            inputs_shared["latents"] = self.scheduler.step(
+                noise_pred, self.scheduler.timesteps[progress_id], inputs_shared["latents"]
+            )
             if "first_frame_latents" in inputs_shared:
                 inputs_shared["latents"][:, :, 0:1] = inputs_shared["first_frame_latents"]
 
@@ -218,8 +273,10 @@ class WanPainterVideoPipeline(WanVideoPipeline):
             inputs_shared["latents"] = inputs_shared["latents"][:, :, 1:]
 
         # Decode
-        self.load_models_to_device(['vae'])
-        video = self.vae.decode(inputs_shared["latents"], device=self.device, tiled=tiled, tile_size=tile_size, tile_stride=tile_stride)
+        self.load_models_to_device(["vae"])
+        video = self.vae.decode(
+            inputs_shared["latents"], device=self.device, tiled=tiled, tile_size=tile_size, tile_stride=tile_stride
+        )
         video = self.vae_output_to_video(video)
         self.load_models_to_device([])
 
