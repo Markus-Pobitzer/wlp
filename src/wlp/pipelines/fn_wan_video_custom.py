@@ -194,37 +194,6 @@ def model_fn_wan_video_custom(
 
     # Add camera control
     x, (f, h, w) = dit.patchify(x, control_camera_latents_input)
-    """
-    c = x.shape[-1]
-    print(f"x: {x.shape}") # [B, (F // 4 + 1) * H // 16 * W // 16, ??? ()]
-    print(f"(f, h, w): {f}, {h}, {w}")
-    if progress_steps is not None:
-        progress_steps = progress_steps.to(x.device) # [B, F]
-        print(f"x.device: {x.device}")
-        print(f"x.dtype: {x.dtype}")
-        print(f"progress_steps: {progress_steps.shape}")
-        print(f"progress_steps: {progress_steps}")
-        print(f"progress_steps.device: {progress_steps.device}")
-        ps_shape = progress_steps.shape
-        if len(ps_shape) == 2:
-            B_p, F_p = ps_shape
-        elif len(ps_shape) == 1:
-            B_p, F_p = 1, ps_shape[0]
-        else:
-            raise ValueError(f"Unexpected tensor shape for progress_steps: {ps_shape}")
-
-        progress_steps = progress_steps.view(-1)
-        print(f"progress_steps: {progress_steps.shape}")
-        progress_steps = dit.add_time_proj(progress_steps).to(dtype=x.dtype, device=x.device)
-        print(f"progress_steps: {progress_steps.shape}")
-        progress_steps = progress_steps.view(B_p, F_p, -1) # [B, F, D_add]
-        print(f"progress_steps: {progress_steps.shape}    {progress_steps.dtype}")
-        progress_steps = dit.add_embedding(progress_steps) # [B, ]
-        print(f"progress_steps: {progress_steps.shape}")
-        condition = rearrange(progress_steps, 'b f (h w c) -> b (f h w) c', h=h, w=w, c=c).contiguous().to(x)
-        print(f"condition: {condition.shape}")
-        x = condition + x
-    """
 
     # Reference image
     if reference_latents is not None:
