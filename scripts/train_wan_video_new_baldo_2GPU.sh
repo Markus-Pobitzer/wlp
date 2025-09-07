@@ -5,7 +5,7 @@
 #SBATCH -N 1
 #SBATCH -n 2
 #SBATCH --gres=gpu:a100.80:2
-#SBATCH --mem-per-gpu=128G
+#SBATCH --mem-per-gpu=64G
 #SBATCH --ntasks-per-node=2
 #SBATCH --cpus-per-task=4
 #SBATCH -o slurm_log/slurm-%j.out
@@ -17,7 +17,7 @@ source .venv/bin/activate
 # If you need to download the models
 # huggingface-cli download Wan-AI/Wan2.1-I2V-14B-480P --local-dir ./models/Wan-AI/Wan2.1-I2V-14B-480P
 
-torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
+torchrun --nproc_per_node=2 src/wlp/cli/train_wan_video_new.py \
   --dataset_base_path /home/markus.pobitzer/dataset/video_as_pkl_combined \
   --height 480 \
   --width 832 \
