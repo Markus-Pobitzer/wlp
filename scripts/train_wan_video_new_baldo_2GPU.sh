@@ -1,7 +1,7 @@
 #!/bin/bash
-#SBATCH -p medium
+#SBATCH -p long
 #SBATCH -J wlp_debug
-#SBATCH -t 2:00:00
+#SBATCH -t 24:00:00
 #SBATCH -N 1
 #SBATCH -n 2
 #SBATCH --gres=gpu:a100.80:2
@@ -31,5 +31,5 @@ torchrun --nproc_per_node=2 src/wlp/cli/train_wan_video_new.py \
   --lora_rank 64 \
   --training_strategy "deepspeed_stage_2" \
   --progress_steps_embedding "abl_1" \
-  --debug
+#  --debug
 # --dataset_repeat 100 \

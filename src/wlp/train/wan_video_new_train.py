@@ -210,7 +210,7 @@ class WanTrainingModule(pl.LightningModule):
         try:
             prompt = batch["prompt"][0]
             input_image = batch["reference_image"]
-            progress_steps = np.linspace(0, 1, num=80, dtype=np.float32).tolist()
+            progress_steps = np.linspace(0, 1, num=81, dtype=np.float32).tolist()
             frame_list = self.pipe(
                 prompt=prompt, input_image=input_image, progress_steps=progress_steps, cfg_scale=1.0
             )
@@ -220,7 +220,7 @@ class WanTrainingModule(pl.LightningModule):
                 os.makedirs(self.output_dir, exist_ok=True)
             self.eval_numb += 1
             save_video(frame_list, save_path=save_path, fps=3, quality=5)
-            wandb.log({"video": wandb.Video(save_path, fps=3, format="mp4")})
+            wandb.log({"video": wandb.Video(save_path, format="mp4")})
         except Exception as e:
             print("Encountered following excpetion while validating:", e)
 
@@ -234,7 +234,7 @@ class WanTrainingModule(pl.LightningModule):
         # Since we are using Deepspeed it has its own checkpoint saving implemented.
         # It would only append the values from checkpoint.
         checkpoint.clear()
-        print(f"Cleared checkpoint contains {len(checkpoint.keys())}")
+        # print(f"Cleared checkpoint contains {len(checkpoint.keys())}")
 
         """
         # Saving the relevant parts, if one would not use deepspeed
