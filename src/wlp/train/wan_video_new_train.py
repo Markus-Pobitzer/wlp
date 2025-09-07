@@ -221,23 +221,14 @@ class WanTrainingModule(pl.LightningModule):
         return torch.optim.AdamW(self.trainable_modules(), lr=self.learning_rate, weight_decay=self.weight_decay)
 
     def on_save_checkpoint(self, checkpoint):
-        print(f"Original checkpoint contains {len(checkpoint.keys())}")
-        # Relevant should only be checkpoint["state_dict"]
-        if "state_dict" in checkpoint:
-            print(f"Checkpoint state_dict contains {len(checkpoint["state_dict"].keys())}")
+        # Since we are using Deepspeed it has its own checkpoint saving implemented.
+        # It would only append the values from checkpoint.
         checkpoint.clear()
         print(f"Cleared checkpoint contains {len(checkpoint.keys())}")
+
+        """
+        # Saving the relevant parts, if one would not use deepspeed
         lora_state_dict = self.export_trainable_state_dict(self.state_dict(), remove_prefix=self.remove_prefix_in_ckpt)
         checkpoint.update(lora_state_dict)
         print(f"Updated checkpoint contains {len(checkpoint.keys())}")
-        """
-        trainable_param_names = self.trainable_param_names()
-        # state_dict = self.pipe.denoising_model().state_dict()
-        state_dict = self.state_dict()
-        # state_dict.update()
-        lora_state_dict = {}
-        for name, param in state_dict.items():
-            if name in trainable_param_names:
-                lora_state_dict[name] = param
-        checkpoint.update(lora_state_dict)
         """

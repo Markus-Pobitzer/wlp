@@ -92,6 +92,7 @@ def wan_parser():
         choices=["abl_0", "abl_1"],
         help="How the progress step gets embedded.",
     )
+    parser.add_argument("--debug", default=False, action="store_true", help="If it is a debug run.")
     return parser
 
 
@@ -102,14 +103,7 @@ if __name__ == "__main__":
         width=args.width, split="train")
     val_dataset = VideoFrameDataset(dataset_dir=args.dataset_base_path,max_num_frames=args.num_frames, height=args.height,
         width=args.width, split="test")
-    """
-    dataloader = torch.utils.data.DataLoader(
-        dataset,
-        shuffle=True,
-        batch_size=1,
-        num_workers=args.dataloader_num_workers
-    )
-    """
+
     model = WanTrainingModule(
         model_paths=args.model_paths,
         model_id_with_origin_paths=args.model_id_with_origin_paths,
@@ -136,6 +130,11 @@ if __name__ == "__main__":
     optimizer = torch.optim.AdamW(model.trainable_modules(), lr=args.learning_rate, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.ConstantLR(optimizer)
 
+    # Train set cotains 688 videos
+    ckpt_every_n_train_steps = 344
+    if args.debug:
+        ckpt_every_n_train_steps = 2
+
     trainer = pl.Trainer(
         max_epochs=args.max_epochs,
         accelerator="gpu",
@@ -144,7 +143,7 @@ if __name__ == "__main__":
         strategy=args.training_strategy,
         default_root_dir=args.output_path,
         accumulate_grad_batches=args.accumulate_grad_batches,
-        callbacks=[pl.pytorch.callbacks.ModelCheckpoint(save_top_k=-1, every_n_train_steps=344, save_weights_only=True)], # save checkpoints every_n_train_steps
+        callbacks=[pl.pytorch.callbacks.ModelCheckpoint(save_top_k=-1, every_n_train_steps=ckpt_every_n_train_steps, save_weights_only=True)], # save checkpoints every_n_train_steps
         logger=logger,
         limit_val_batches=1,
         val_check_interval=0.1,
