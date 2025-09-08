@@ -3,7 +3,7 @@
 #SBATCH -J wlp_debug
 #SBATCH -t 24:00:00
 #SBATCH -N 1
-#SBATCH -n 2
+#SBATCH -n 1
 #SBATCH --gres=gpu:a100.80:2
 #SBATCH --mem=128G
 #SBATCH --ntasks-per-node=1
