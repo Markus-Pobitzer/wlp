@@ -6,7 +6,7 @@
 #SBATCH -n 2
 #SBATCH --gres=gpu:a100.80:2
 #SBATCH --mem=128G
-#SBATCH --ntasks-per-node=2
+#SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=4
 #SBATCH -o slurm_log/slurm-%j.out
 #SBATCH -e slurm_log/slurm-%j.err
@@ -17,7 +17,7 @@ source .venv/bin/activate
 # If you need to download the models
 # huggingface-cli download Wan-AI/Wan2.1-I2V-14B-480P --local-dir ./models/Wan-AI/Wan2.1-I2V-14B-480P
 
-torchrun --nproc_per_node=2 src/wlp/cli/train_wan_video_new.py \
+torchrun --nproc_per_node=1 src/wlp/cli/train_wan_video_new.py \
   --dataset_base_path /home/markus.pobitzer/dataset/video_as_pkl_combined \
   --height 480 \
   --width 832 \
@@ -29,7 +29,7 @@ torchrun --nproc_per_node=2 src/wlp/cli/train_wan_video_new.py \
   --lora_base_model "dit" \
   --lora_target_modules "q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2" \
   --lora_rank 64 \
-  --training_strategy "deepspeed_stage_2" \
+  --training_strategy "auto" \
   --progress_steps_embedding "abl_1" \
 #  --debug
 # --dataset_repeat 100 \
