@@ -12,6 +12,7 @@ dependencies = [
     "diffsynth",
     "diffusers>=0.35.1",
     "ffmpeg>=1.4",
+    "filelock>=3.19.1",
     "lightning>=2.5.5",
     "moviepy>=2.2.1",
     "pandas>=2.3.2",
