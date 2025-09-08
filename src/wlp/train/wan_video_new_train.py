@@ -8,6 +8,7 @@ import torch
 import wandb
 from diffsynth import load_state_dict, save_video
 from diffsynth.pipelines.wan_video_new import ModelConfig
+from filelock import FileLock
 from peft import LoraConfig, inject_adapter_in_model
 
 from wlp.pipelines.wan_pipelines_new import WanPainterVideoPipeline
@@ -55,12 +56,15 @@ class WanTrainingModule(pl.LightningModule):
                 for i in model_id_with_origin_paths
             ]
 
-        self.pipe = WanPainterVideoPipeline.from_pretrained(
-            torch_dtype=torch.bfloat16,
-            device="cpu",
-            model_configs=model_configs,
-            progress_steps_embedding=progress_steps_embedding,
-        )
+        # Sequentially load the pipeline components to reduce peak RAM memory
+        lock_path = os.path.join(self.output_dir or ".", ".from_pretrained.lock")
+        with FileLock(lock_path):
+            self.pipe = WanPainterVideoPipeline.from_pretrained(
+                torch_dtype=torch.bfloat16,
+                device="cpu",
+                model_configs=model_configs,
+                progress_steps_embedding=progress_steps_embedding,
+            )
 
         # Reset training scheduler
         self.pipe.scheduler.set_timesteps(1000, training=True)
