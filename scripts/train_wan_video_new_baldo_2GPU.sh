@@ -3,10 +3,10 @@
 #SBATCH -J wlp_debug
 #SBATCH -t 24:00:00
 #SBATCH -N 1
-#SBATCH -n 1
+#SBATCH -n 2
 #SBATCH --gres=gpu:a100.80:2
 #SBATCH --mem=128G
-#SBATCH --ntasks-per-node=1
+#SBATCH --ntasks-per-node=2
 #SBATCH --cpus-per-task=4
 #SBATCH -o slurm_log/slurm-%j.out
 #SBATCH -e slurm_log/slurm-%j.err
@@ -25,7 +25,7 @@ torchrun --nproc_per_node=1 src/wlp/cli/train_wan_video_new.py \
   --learning_rate 1e-4 \
   --num_epochs 5 \
   --remove_prefix_in_ckpt "pipe.dit." \
-  --output_path "./models/train/Wan2.1-I2V-14B-480P_lora" \
+  --output_path "./models/train/Wan2.1-I2V-14B-480P_lora_dual" \
   --lora_base_model "dit" \
   --lora_target_modules "q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2" \
   --lora_rank 64 \
