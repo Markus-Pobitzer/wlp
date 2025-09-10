@@ -13,15 +13,6 @@ def wan_parser():
     parser = argparse.ArgumentParser(description="Training script.")
     parser.add_argument("--dataset_base_path", type=str, default="", required=True, help="Base path of the dataset.")
     parser.add_argument(
-        "--dataset_metadata_path", type=str, default=None, help="Path to the metadata file of the dataset."
-    )
-    parser.add_argument(
-        "--max_pixels",
-        type=int,
-        default=832 * 480,
-        help="Maximum number of pixels per frame, used for dynamic resolution..",
-    )
-    parser.add_argument(
         "--height",
         type=int,
         default=480,
@@ -42,9 +33,6 @@ def wan_parser():
     parser.add_argument(
         "--data_file_keys", type=str, default="image,video", help="Data file keys in the metadata. Comma-separated."
     )
-    parser.add_argument(
-        "--dataset_repeat", type=int, default=1, help="Number of times to repeat the dataset per epoch."
-    )
     parser.add_argument("--model_paths", type=str, default=None, help="Paths to load models. In JSON format.")
     parser.add_argument(
         "--model_id_with_origin_paths",
@@ -53,7 +41,6 @@ def wan_parser():
         help="Model ID with origin paths, e.g., Wan-AI/Wan2.1-T2V-1.3B:diffusion_pytorch_model*.safetensors. Comma-separated.",
     )
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate.")
-    parser.add_argument("--num_epochs", type=int, default=1, help="Number of epochs.")
     parser.add_argument("--output_path", type=str, default="./models", help="Output save path.")
     parser.add_argument("--remove_prefix_in_ckpt", type=str, default="pipe.dit.", help="Remove prefix in ckpt.")
     parser.add_argument(
