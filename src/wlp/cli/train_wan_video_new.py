@@ -120,12 +120,6 @@ def wan_parser():
         help="Training strategy",
     )
     parser.add_argument(
-        "--lora_alpha",
-        type=float,
-        default=4.0,
-        help="The weight of the LoRA update matrices.",
-    )
-    parser.add_argument(
         "--logger",
         type=str,
         default="wandb",

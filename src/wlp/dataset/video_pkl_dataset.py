@@ -11,7 +11,7 @@ from torch.utils.data import Dataset
 from torchvision.transforms import v2
 
 from wlp.utils.frame_sampler import sample_block_indices
-from wlp.utils.images import resize_and_center_crop_pil
+from wlp.utils.images import pil_resize, resize_and_center_crop_pil
 
 
 logger = logging.getLogger(__name__)
@@ -30,13 +30,22 @@ class VideoFrameDataset(Dataset):
         split (str): Either 'train' or 'test'.
     """
 
-    def __init__(self, dataset_dir: str, max_num_frames: int = 81, height=480, width=832, split: str = "train"):
+    def __init__(
+        self,
+        dataset_dir: str,
+        max_num_frames: int = 81,
+        height=480,
+        width=832,
+        split: str = "train",
+        pad_frames: bool = False,
+    ):
         assert split in ["train", "test"], "Split must be 'train' or 'test'"
         self.dataset_dir = Path(dataset_dir)
         self.split = split
         self.max_num_frames = max_num_frames
         self.height = height
         self.width = width
+        self.pad_frames = pad_frames
         self.video_dirs: List[Path] = self._collect_video_dirs()
         self.debug_caption = "Painting process step by step."
 
@@ -65,7 +74,11 @@ class VideoFrameDataset(Dataset):
 
     def _prepare_frame(self, frame: bytes) -> Image.Image:
         img = Image.open(BytesIO(frame))
-        img = resize_and_center_crop_pil(image=img, target_width=self.width, target_height=self.height)
+        # We always keep the aspect ratio of the image
+        if self.pad_frames:
+            img = pil_resize(image=img, target_size=(self.width, self.height), pad_input=True)
+        else:
+            img = resize_and_center_crop_pil(image=img, target_width=self.width, target_height=self.height)
         return img
 
     def __len__(self) -> int:
@@ -101,10 +114,6 @@ class VideoFrameDataset(Dataset):
             sampled_frame_indices = sample_block_indices(num_frames=num_frames, max_num_frames=self.max_num_frames)
             frame_img_list = [self._prepare_frame(frame_data[idx]) for idx in sampled_frame_indices]
             frame_progress = [frame_progress[idx] for idx in sampled_frame_indices]
-
-            # TODO: makes sure frame_progress is divisible by 4 but not sure if this does what we want
-            # Namely what happens with the one frame that does not get assigned a frame progress?!
-            # frame_progress = frame_progress[:-1]
 
             reference_img = resize_and_center_crop_pil(
                 reference_frame, target_width=self.width, target_height=self.height

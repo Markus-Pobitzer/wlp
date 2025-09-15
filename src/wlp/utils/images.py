@@ -1,6 +1,35 @@
 """Utiltiy functions for images."""
 
-from PIL import Image
+from typing import Tuple, Union
+
+from PIL import Image, ImageOps
+
+
+def pil_resize(
+    image: Image.Image,
+    target_size: Tuple[int, int],
+    pad_input: bool = False,
+    padding_color: Union[str, int, Tuple[int, ...]] = "white",
+) -> Image.Image:
+    """Resizing it to the target size.
+
+    Args:
+        image: Input image to be processed.
+        target_size: Target size (width, height).
+        pad_input: If set resizes the image while keeping the aspect ratio and pads the unfilled part.
+        padding_color: The color for the padded pixels.
+
+    Returns:
+        The resized image
+    """
+    if pad_input:
+        # Resize image, keep aspect ratio
+        image = ImageOps.contain(image, size=target_size)
+        # Pad while keeping image in center
+        image = ImageOps.pad(image, size=target_size, color=padding_color)
+    else:
+        image = image.resize(target_size)
+    return image
 
 
 def resize_and_center_crop_pil(
