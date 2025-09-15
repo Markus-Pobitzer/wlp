@@ -115,9 +115,14 @@ class VideoFrameDataset(Dataset):
             frame_img_list = [self._prepare_frame(frame_data[idx]) for idx in sampled_frame_indices]
             frame_progress = [frame_progress[idx] for idx in sampled_frame_indices]
 
-            reference_img = resize_and_center_crop_pil(
-                reference_frame, target_width=self.width, target_height=self.height
-            )
+            if self.pad_frames:
+                reference_img = pil_resize(
+                    image=reference_frame, target_size=(self.width, self.height), pad_input=True
+                )
+            else:
+                reference_img = resize_and_center_crop_pil(
+                    reference_frame, target_width=self.width, target_height=self.height
+                )
             # To tensor
             # It seems like we need the PIL images
             # video_data = torch.stack([self.frame_process(img) for img in frame_img_list], dim=0)
