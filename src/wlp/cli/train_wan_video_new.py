@@ -145,6 +145,7 @@ if __name__ == "__main__":
         height=args.height,
         width=args.width,
         split="train",
+        pad_frames=True,
     )
     val_dataset = VideoFrameDataset(
         dataset_dir=args.dataset_base_path,
@@ -152,6 +153,7 @@ if __name__ == "__main__":
         height=args.height,
         width=args.width,
         split="test",
+        pad_frames=True,
     )
 
     model = WanTrainingModule(
