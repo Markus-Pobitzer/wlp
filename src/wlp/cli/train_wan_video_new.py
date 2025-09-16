@@ -146,6 +146,8 @@ if __name__ == "__main__":
         width=args.width,
         split="train",
         pad_frames=True,
+        add_painting_keywords_to_prompt=True,
+        prob_ref_frame_variation=0.25,
     )
     val_dataset = VideoFrameDataset(
         dataset_dir=args.dataset_base_path,
@@ -154,6 +156,7 @@ if __name__ == "__main__":
         width=args.width,
         split="test",
         pad_frames=True,
+        add_painting_keywords_to_prompt=True,
     )
 
     model = WanTrainingModule(
