@@ -1,14 +1,14 @@
+import csv
 import logging
 import pickle
 import random
 from io import BytesIO
 from pathlib import Path
-from typing import Any, List
+from typing import Any, List, Optional, Tuple
 
 import torch
 from PIL import Image
 from torch.utils.data import Dataset
-from torchvision.transforms import v2
 
 from wlp.utils.frame_sampler import sample_block_indices
 from wlp.utils.images import pil_resize, resize_and_center_crop_pil
@@ -38,6 +38,8 @@ class VideoFrameDataset(Dataset):
         width=832,
         split: str = "train",
         pad_frames: bool = False,
+        add_painting_keywords_to_prompt: bool = False,
+        prob_ref_frame_variation: float = 0.0,
     ):
         assert split in ["train", "test"], "Split must be 'train' or 'test'"
         self.dataset_dir = Path(dataset_dir)
@@ -46,20 +48,15 @@ class VideoFrameDataset(Dataset):
         self.height = height
         self.width = width
         self.pad_frames = pad_frames
+        # Adds painting media/style keywords to prompt
+        self.add_painting_keywords_to_prompt = add_painting_keywords_to_prompt
+        # If prob_ref_frame_variation is set to > 0., than chance of sampling ref frame
+        self.prob_ref_frame_variation = prob_ref_frame_variation
         self.video_dirs: List[Path] = self._collect_video_dirs()
         self.debug_caption = "Painting process step by step."
 
         if split == "train":
             random.shuffle(self.video_dirs)
-
-        self.frame_process = v2.Compose(
-            [
-                v2.Resize(size=(height, width), antialias=True),
-                v2.ToImage(),
-                v2.ToDtype(torch.float32, scale=True),
-                v2.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5]),
-            ]
-        )
 
     def _collect_video_dirs(self) -> List[Path]:
         """Collects all video subdirectories under the split."""
@@ -71,6 +68,65 @@ class VideoFrameDataset(Dataset):
                     if video_dir.is_dir():
                         video_dirs.append(video_dir)
         return sorted(video_dirs)
+
+    def _get_art_metadata(self, video_dir: Path) -> Tuple[Optional[str], Optional[str], Optional[str]]:
+        source = video_dir.parts[-2]
+        video_url = video_dir.parts[-1]
+        print("source", source)
+        print("video_url", video_url)
+
+        metadata_path = self.dataset_dir / self.split / "metadata.csv"
+
+        with metadata_path.open(mode="r", encoding="utf-8") as csvfile:
+            reader = csv.DictReader(csvfile)
+            for row in reader:
+                if row["source"] == source and row["video_url"] == video_url:
+                    return row["art_style"], row["art_genre"], row["art_media"]
+
+        # If no match is found
+        return None, None, None
+
+    def _prepare_prompt(self, video_dir: Path) -> str:
+        prompt = self.debug_caption
+        if self.add_painting_keywords_to_prompt:
+            art_style, _, art_media = self._get_art_metadata(video_dir=video_dir)
+            if art_style is not None and "loomis" in art_style:
+                prompt = "<loomis> " + prompt
+            elif art_media is not None:
+                prompt = f"<{art_media}>"
+
+        return prompt
+
+    def _load_ref_frame(self, video_dir: Path, frame_data: List[bytes]) -> Image.Image:
+        reference_frame_path = video_dir / "reference_frame.png"
+        ref_frame_varaitions_path = video_dir / "ref_frame_variations_data.pkl"
+        reference_frame = None
+        try:
+            reference_frame = Image.open(reference_frame_path)
+        except Exception:
+            pass
+
+        # If ref frame variation probability is set
+        if self.prob_ref_frame_variation > 0.0 and random.random() < self.prob_ref_frame_variation:
+            with open(ref_frame_varaitions_path, "rb") as f:
+                ref_frame_data: List[bytes] = pickle.load(f)
+                print("Ref frame sampling", len(ref_frame_data))
+                if len(ref_frame_data) > 0:
+                    img_data = random.choice(ref_frame_data)
+                    reference_frame = Image.open(BytesIO(img_data))
+
+        # Load last frame if reference frame is not set
+        if reference_frame is None:
+            reference_frame = Image.open(BytesIO(frame_data[-1]))
+
+        if self.pad_frames:
+            reference_frame = pil_resize(image=reference_frame, target_size=(self.width, self.height), pad_input=True)
+        else:
+            reference_frame = resize_and_center_crop_pil(
+                reference_frame, target_width=self.width, target_height=self.height
+            )
+
+        return reference_frame
 
     def _prepare_frame(self, frame: bytes) -> Image.Image:
         img = Image.open(BytesIO(frame))
@@ -88,25 +144,18 @@ class VideoFrameDataset(Dataset):
         video_dir = self.video_dirs[idx]
         frame_path = video_dir / "frame_data.pkl"
         progress_path = video_dir / "frame_progress.pkl"
-        reference_frame_path = video_dir / "reference_frame.png"
 
         try:
-            reference_frame = None
-            try:
-                reference_frame = Image.open(reference_frame_path)
-            except Exception:
-                pass
             with open(frame_path, "rb") as f:
                 frame_data: List[bytes] = pickle.load(f)
 
-            if reference_frame is None:
-                reference_frame = Image.open(BytesIO(frame_data[-1]))
+            reference_image = self._load_ref_frame(video_dir=video_dir, frame_data=frame_data)
 
             with open(progress_path, "rb") as f:
                 frame_progress: List[float] = pickle.load(f)
             num_frames = len(frame_data)
 
-            # Ensures frames are a multpl of 4 + 1
+            # Ensures frames are a multiple of 4 + 1
             if num_frames < self.max_num_frames:
                 while num_frames % 4 != 1:
                     num_frames -= 1
@@ -115,20 +164,9 @@ class VideoFrameDataset(Dataset):
             frame_img_list = [self._prepare_frame(frame_data[idx]) for idx in sampled_frame_indices]
             frame_progress = [frame_progress[idx] for idx in sampled_frame_indices]
 
-            if self.pad_frames:
-                reference_img = pil_resize(
-                    image=reference_frame, target_size=(self.width, self.height), pad_input=True
-                )
-            else:
-                reference_img = resize_and_center_crop_pil(
-                    reference_frame, target_width=self.width, target_height=self.height
-                )
-            # To tensor
-            # It seems like we need the PIL images
-            # video_data = torch.stack([self.frame_process(img) for img in frame_img_list], dim=0)
-            # video_data = video_data.permute(1,0,2,3) # [C, N, H, W]
-            # reference_tensor = self.frame_process(reference_img) # [C, H, W]
             frame_progress_data = torch.tensor(frame_progress)  # [N]
+
+            prompt = self._prepare_prompt(video_dir=video_dir)
 
         except Exception as e:
             logger.error(f"While loading data for video {video_dir} an error occurred: {e}")
@@ -137,8 +175,8 @@ class VideoFrameDataset(Dataset):
 
         return {
             # "video_dir": video_dir,
-            "prompt": self.debug_caption,
+            "prompt": prompt,
             "video": frame_img_list,
-            "reference_image": reference_img,
+            "reference_image": reference_image,
             "progress_steps": frame_progress_data,
         }
