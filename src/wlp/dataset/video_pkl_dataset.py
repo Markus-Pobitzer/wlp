@@ -72,8 +72,6 @@ class VideoFrameDataset(Dataset):
     def _get_art_metadata(self, video_dir: Path) -> Tuple[Optional[str], Optional[str], Optional[str]]:
         source = video_dir.parts[-2]
         video_url = video_dir.parts[-1]
-        print("source", source)
-        print("video_url", video_url)
 
         metadata_path = self.dataset_dir / self.split / "metadata.csv"
 
@@ -110,7 +108,6 @@ class VideoFrameDataset(Dataset):
         if self.prob_ref_frame_variation > 0.0 and random.random() < self.prob_ref_frame_variation:
             with open(ref_frame_varaitions_path, "rb") as f:
                 ref_frame_data: List[bytes] = pickle.load(f)
-                print("Ref frame sampling", len(ref_frame_data))
                 if len(ref_frame_data) > 0:
                     img_data = random.choice(ref_frame_data)
                     reference_frame = Image.open(BytesIO(img_data))
