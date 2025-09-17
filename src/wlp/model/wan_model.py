@@ -56,7 +56,12 @@ class WanPainterModel(WanModel):
 
     @staticmethod
     def load_custom_model(
-        model_paths: List[str], torch_dtype, device, model_resource="civitai", progress_steps_embedding: str = "abl_1"
+        model_paths: List[str],
+        torch_dtype,
+        device,
+        model_resource="civitai",
+        progress_steps_embedding: str = "abl_1",
+        progress_step_params_path: Optional[str] = None,
     ):
         state_dict = {}
         for path in model_paths:
@@ -77,6 +82,16 @@ class WanPainterModel(WanModel):
             print(f"        This model is initialized with extra kwargs: {extra_kwargs}")
         else:
             model_state_dict, extra_kwargs = state_dict_results, {}
+
+        # If progress_step_params_path is set we try to load this additional parameters
+        # We do it like this since diffsynth uses hashes on the state dict to map to model configs
+        # Making it cumbersome to add some parameters to the model while keeping the config
+        if progress_step_params_path is not None:
+            try:
+                model_state_dict.update(load_state_dict(progress_step_params_path))
+            except Exception as e:
+                print(f"Was not able to load parameters from {progress_step_params_path}: {e}")
+
         torch_dtype = torch.float32 if extra_kwargs.get("upcast_to_float32", False) else torch_dtype
         with init_weights_on_device():
             model = WanPainterModel(**extra_kwargs, progress_steps_embedding=progress_steps_embedding)
@@ -84,7 +99,10 @@ class WanPainterModel(WanModel):
             model = model.eval()
         missing_keys, unexpected_keys = model.load_state_dict(model_state_dict, strict=False, assign=True)
         if len(missing_keys) > 0:
-            print(f"Instantiating the missing keys from the model: {missing_keys}")
+            print(f"Following keys are missing from the model: {missing_keys}")
+            print(
+                "This should only be the case when initializing the new parameters for the first time. If this happens during inference something went wrong."
+            )
         if len(unexpected_keys) > 0:
             print(f"Unexpected keys found while loading the model: {unexpected_keys}")
 
