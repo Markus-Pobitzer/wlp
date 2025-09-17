@@ -25,7 +25,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         redirect_common_files: bool = True,
         use_usp=False,
         progress_steps_embedding: str = "abl_1",
-        progress_step_params_path: Optional[str] = "models/WANPainter/abl_1.safetensors",
+        progress_step_params_path: Optional[str] = "./models/WANPainter/abl_1.safetensors",
     ):
         # Redirect model path
         if redirect_common_files:

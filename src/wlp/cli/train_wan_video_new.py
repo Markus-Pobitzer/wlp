@@ -205,7 +205,7 @@ if __name__ == "__main__":
         ],  # save checkpoints every_n_train_steps
         logger=logger,
         limit_val_batches=1,
-        val_check_interval=0.1,
+        val_check_interval=0.25,
         num_sanity_val_steps=1,
     )
     print(f"Current trainer strategy: {type(trainer.strategy).__name__}")

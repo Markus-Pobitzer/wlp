@@ -89,6 +89,7 @@ class WanPainterModel(WanModel):
         if progress_step_params_path is not None:
             try:
                 model_state_dict.update(load_state_dict(progress_step_params_path))
+                print(f"Successfully loaded progress step params from {progress_step_params_path}.")
             except Exception as e:
                 print(f"Was not able to load parameters from {progress_step_params_path}: {e}")
 

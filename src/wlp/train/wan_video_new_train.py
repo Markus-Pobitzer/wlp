@@ -9,6 +9,7 @@ import wandb
 from diffsynth import load_state_dict, save_video
 from diffsynth.pipelines.wan_video_new import ModelConfig
 from filelock import FileLock
+from lightning.pytorch.strategies import DeepSpeedStrategy
 from peft import LoraConfig, inject_adapter_in_model
 
 from wlp.pipelines.wan_pipelines_new import WanPainterVideoPipeline
@@ -81,9 +82,9 @@ class WanTrainingModule(pl.LightningModule):
                 state_dict = load_state_dict(lora_checkpoint)
                 state_dict = self.mapping_lora_state_dict(state_dict)
                 load_result = model.load_state_dict(state_dict, strict=False)
-                print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")
+                self.print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")
                 if len(load_result[1]) > 0:
-                    print(f"Warning, LoRA key mismatch! Unexpected keys in LoRA checkpoint: {load_result[1]}")
+                    self.print(f"Warning, LoRA key mismatch! Unexpected keys in LoRA checkpoint: {load_result[1]}")
             setattr(self.pipe, lora_base_model, model)
 
         # Store other configs
@@ -226,7 +227,7 @@ class WanTrainingModule(pl.LightningModule):
             save_video(frame_list, save_path=save_path, fps=3, quality=5)
             wandb.log({"video": wandb.Video(save_path, format="mp4")})
         except Exception as e:
-            print("Encountered following excpetion while validating:", e)
+            self.print("Encountered following excpetion while validating:", e)
 
         # Reset training scheduler
         self.pipe.scheduler.set_timesteps(1000, training=True)
@@ -238,11 +239,32 @@ class WanTrainingModule(pl.LightningModule):
         # Since we are using Deepspeed it has its own checkpoint saving implemented.
         # It would only append the values from checkpoint.
         checkpoint.clear()
-        # print(f"Cleared checkpoint contains {len(checkpoint.keys())}")
 
-        """
-        # Saving the relevant parts, if one would not use deepspeed
-        lora_state_dict = self.export_trainable_state_dict(self.state_dict(), remove_prefix=self.remove_prefix_in_ckpt)
-        checkpoint.update(lora_state_dict)
-        print(f"Updated checkpoint contains {len(checkpoint.keys())}")
-        """
+        if self.progress_steps_embedding == "abl_1":
+            # This is more a fail safe in case these parameters got initialized when creating the DiT.
+            # The are not part of the WAN checkpoint and therefore may get lost.
+            try:
+                tensors = {
+                    "progress_steps_embedding": {
+                        "add_embedding.linear_1.weight": self.pipe.dit.add_embedding.linear_1.weight,
+                        "add_embedding.linear_1.bias": self.pipe.dit.add_embedding.linear_1.bias,
+                        "add_embedding.linear_2.weight": self.pipe.dit.add_embedding.linear_2.weight,
+                        "add_embedding.linear_2.bias": self.pipe.dit.add_embedding.linear_2.bias,
+                    }
+                }
+                checkpoint.update(tensors)
+            except Exception as e:
+                self.print(f"While adding the progress_steps_embedding to the checkpoint something went wrong:{e}.")
+
+        try:
+            strategy = self.trainer.strategy
+            if not isinstance(strategy, DeepSpeedStrategy):
+                # Saving the relevant parts
+                lora_state_dict = self.export_trainable_state_dict(
+                    self.state_dict(), remove_prefix=self.remove_prefix_in_ckpt
+                )
+                checkpoint.update(lora_state_dict)
+        except Exception as e:
+            self.print(
+                f"While figureing out if we are usign DeepSpeed and trying to save the trainable parameters something went wrong: {e}."
+            )
