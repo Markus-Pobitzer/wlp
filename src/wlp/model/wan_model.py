@@ -130,6 +130,7 @@ class WanPainterModel(WanModel):
         progress_steps: Optional[torch.Tensor] = None,
         **kwargs,
     ):
+        raise ValueError("The Models forward pass should not be called, use the pipeline for inference.")
         t = self.time_embedding(sinusoidal_embedding_1d(self.freq_dim, timestep))
         t_mod = self.time_projection(t).unflatten(1, (6, self.dim))
         context = self.text_embedding(context)

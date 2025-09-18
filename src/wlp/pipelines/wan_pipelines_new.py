@@ -1,6 +1,8 @@
 from typing import List, Literal, Optional, Union
 
 import torch
+from diffsynth import load_state_dict
+from diffsynth.lora import GeneralLoRALoader
 from diffsynth.models import ModelManager
 from diffsynth.pipelines.wan_video_new import WanVideoPipeline
 from diffsynth.utils import ModelConfig
@@ -9,6 +11,7 @@ from tqdm import tqdm
 
 from wlp.model.wan_model import WanPainterModel
 from wlp.pipelines.fn_wan_video_custom import model_fn_wan_video_custom
+from wlp.utils.model import add_lora_to_model, mapping_lora_state_dict, remove_prefix_state_dict
 
 
 class WanPainterVideoPipeline(WanVideoPipeline):
@@ -75,7 +78,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         for model_path, model_name_ in zip(model_manager.model_path, model_manager.model_name):
             if "wan_video_dit" == model_name_:
                 fetched_model_paths.append(model_path)
-        pipe.dit = WanPainterModel.load_custom_model(
+        pipe.dit = WanPainterModel.load_custom_model(  # type: ignore
             model_paths=fetched_model_paths,
             device=device,
             torch_dtype=torch_dtype,
@@ -102,6 +105,78 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         if use_usp:
             pipe.enable_usp()
         return pipe
+
+    def load_lora_directly(self, lora_checkpoint, alpha: float = 1, remove_prefix: Optional[str] = "pipe.dit."):
+        """
+        Loads a LoRA (Low-Rank Adaptation) checkpoint directly into the model.
+
+        This method initializes a `GeneralLoRALoader` instance and uses it to apply LoRA weights to the model's `dit` submodule.
+        It handles optional prefix removal from the checkpoint keys and supports checkpoints saved with DeepSpeed.
+
+        Args:
+            lora_checkpoint (str): Path to the LoRA checkpoint file.
+            alpha (float, optional): Scaling factor for the LoRA weights. Default is 1.
+            remove_prefix (Optional[str], optional): Prefix to remove from the checkpoint keys before loading.
+                Useful when the checkpoint was saved with a module prefix (e.g., "pipe.dit."). Default is "pipe.dit.".
+
+        Returns:
+            None
+
+        Side Effects:
+            Updates the weights of the `self.dit` module using the LoRA weights.
+            Prints the number of tensors updated.
+        """
+
+        loader = GeneralLoRALoader(torch_dtype=self.torch_dtype, device=self.device)
+        lora = load_state_dict(lora_checkpoint, torch_dtype=self.torch_dtype, device=self.device)
+        if "module" in lora:
+            # Was saved with DeepSpeed
+            lora = lora["module"]
+        lora = remove_prefix_state_dict(lora, remove_prefix)
+        loader.load(self.dit, lora, alpha=alpha)  # type: ignore
+
+    def load_lora_with_adapter(
+        self,
+        lora_checkpoint: str,
+        lora_target_modules="q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2",
+        lora_rank=64,
+        remove_prefix: Optional[str] = "pipe.dit.",
+    ):
+        """
+        Loads a LoRA (Low-Rank Adaptation) checkpoint into the model using adapter injection.
+
+        This method injects LoRA adapters into specified target modules of the model,
+        processes the checkpoint to match expected key formats, and loads the weights
+        with relaxed strictness to allow partial matches.
+
+        Args:
+            lora_checkpoint (str): Path to the LoRA checkpoint file.
+            lora_target_modules (str, optional): Comma-separated list of module names to apply LoRA to.
+                Default includes common transformer components like "q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2".
+            lora_rank (int, optional): Rank of the LoRA decomposition. Default is 64.
+            remove_prefix (Optional[str], optional): Prefix to remove from checkpoint keys before loading.
+                Useful when the checkpoint was saved with a module prefix. Default is "pipe.dit.".
+
+        Returns:
+            None
+
+        Side Effects:
+            - Updates `self.dit` with LoRA-injected weights.
+            - Prints the number of keys loaded and warns about any unexpected keys in the checkpoint.
+        """
+
+        model = add_lora_to_model(self.dit, target_modules=lora_target_modules.split(","), lora_rank=lora_rank)  # type: ignore
+        state_dict = load_state_dict(lora_checkpoint)
+        if "module" in state_dict:
+            # Was saved with DeepSpeed
+            state_dict = state_dict["module"]
+        state_dict = remove_prefix_state_dict(state_dict, remove_prefix)
+        state_dict = mapping_lora_state_dict(state_dict)
+        load_result = model.load_state_dict(state_dict, strict=False)
+        self.dit = model  # type: ignore
+        print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")
+        if len(load_result[1]) > 0:
+            print(f"Warning, LoRA key mismatch! Unexpected keys in LoRA checkpoint: {load_result[1]}")
 
     @torch.no_grad()
     def __call__(
