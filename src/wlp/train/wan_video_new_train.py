@@ -45,6 +45,7 @@ class WanTrainingModule(pl.LightningModule):
         self.output_dir = output_dir
         self.eval_numb = 0
         self.remove_prefix_in_ckpt = remove_prefix_in_ckpt
+        self.progress_steps_embedding = progress_steps_embedding
         # Load models
         model_configs = []
         if model_paths is not None:
@@ -211,10 +212,10 @@ class WanTrainingModule(pl.LightningModule):
         # It would only append the values from checkpoint.
         checkpoint.clear()
 
-        if self.progress_steps_embedding == "abl_1":
-            # This is more a fail safe in case these parameters got initialized when creating the DiT.
-            # The are not part of the WAN checkpoint and therefore may get lost.
-            try:
+        try:
+            if self.progress_steps_embedding == "abl_1":
+                # This is more a fail safe in case these parameters got initialized when creating the DiT.
+                # The are not part of the WAN checkpoint and therefore may get lost.
                 tensors = {
                     "progress_steps_embedding": {
                         "add_embedding.linear_1.weight": self.pipe.dit.add_embedding.linear_1.weight,
@@ -224,8 +225,8 @@ class WanTrainingModule(pl.LightningModule):
                     }
                 }
                 checkpoint.update(tensors)
-            except Exception as e:
-                self.print(f"While adding the progress_steps_embedding to the checkpoint something went wrong:{e}.")
+        except Exception as e:
+            self.print(f"While adding the progress_steps_embedding to the checkpoint something went wrong:{e}.")
 
         try:
             strategy = self.trainer.strategy
