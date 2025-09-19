@@ -111,6 +111,7 @@ class VideoFrameDataset(Dataset):
                 if len(ref_frame_data) > 0:
                     img_data = random.choice(ref_frame_data)
                     reference_frame = Image.open(BytesIO(img_data))
+                    print("Ref frame variation chosen.")
 
         # Load last frame if reference frame is not set
         if reference_frame is None:
