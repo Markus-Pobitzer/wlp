@@ -5,6 +5,7 @@ import pickle
 from pathlib import Path
 
 import torch
+from diffsynth.utils import ModelConfig
 from tqdm import tqdm
 
 from wlp.dataset.video_pkl_dataset import VideoFrameDataset
@@ -65,10 +66,21 @@ if __name__ == "__main__":
         add_painting_keywords_to_prompt=True,
     )
 
+    model_configs = []
+    if args.model_id_with_origin_paths is not None:
+        model_id_with_origin_paths = args.model_id_with_origin_paths.split(",")
+        model_configs += [
+            ModelConfig(model_id=i.split(":")[0], origin_file_pattern=i.split(":")[1], offload_device="cpu")
+            for i in model_id_with_origin_paths
+        ]
+
     pipe = WanPainterVideoPipeline.from_pretrained(
-        torch_dtype=torch.bfloat_16, progress_steps_embedding=args.progress_steps_embedding
+        torch_dtype=torch.bfloat_16,
+        model_configs=model_configs,
+        progress_steps_embedding=args.progress_steps_embedding,
     )
     if args.lora_base_model is not None:
+        print(f"Loading LoRA from {args.lora_base_model}.")
         pipe.load_lora_directly(lora_checkpoint=args.lora_base_model)
 
     output_path = Path(args.output_path)
