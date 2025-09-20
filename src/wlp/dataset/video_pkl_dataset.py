@@ -172,7 +172,7 @@ class VideoFrameDataset(Dataset):
             raise (ValueError(e))
 
         return {
-            # "video_dir": video_dir,
+            "video_dir": video_dir,
             "prompt": prompt,
             "video": frame_img_list,
             "reference_image": reference_image,

@@ -58,7 +58,7 @@ def wan_parser():
         "--lora_checkpoint",
         type=str,
         default=None,
-        help="Path to the LoRA checkpoint. If provided, LoRA will be loaded from this checkpoint.",
+        help="Path to thae LoRA checkpoint. If provided, LoRA will be loaded from this checkpoint.",
     )
     parser.add_argument("--extra_inputs", default=None, help="Additional model inputs, comma-separated.")
     parser.add_argument(
