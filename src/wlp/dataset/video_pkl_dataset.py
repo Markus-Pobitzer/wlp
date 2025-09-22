@@ -10,7 +10,7 @@ import torch
 from PIL import Image
 from torch.utils.data import Dataset
 
-from wlp.utils.frame_sampler import sample_block_indices
+from wlp.utils.frame_sampler import sample_block_indices, sample_evenly_spaced_indices
 from wlp.utils.images import pil_resize, resize_and_center_crop_pil
 
 
@@ -40,6 +40,7 @@ class VideoFrameDataset(Dataset):
         pad_frames: bool = False,
         add_painting_keywords_to_prompt: bool = False,
         prob_ref_frame_variation: float = 0.0,
+        frame_sampling_stategy: str = "sample_block_indices",
     ):
         assert split in ["train", "test"], "Split must be 'train' or 'test'"
         self.dataset_dir = Path(dataset_dir)
@@ -52,6 +53,7 @@ class VideoFrameDataset(Dataset):
         self.add_painting_keywords_to_prompt = add_painting_keywords_to_prompt
         # If prob_ref_frame_variation is set to > 0., than chance of sampling ref frame
         self.prob_ref_frame_variation = prob_ref_frame_variation
+        self.frame_sampling_stategy = frame_sampling_stategy
         self.video_dirs: List[Path] = self._collect_video_dirs()
         self.debug_caption = "Painting process step by step."
 
@@ -91,7 +93,7 @@ class VideoFrameDataset(Dataset):
             if art_style is not None and "loomis" in art_style:
                 prompt = "<loomis> " + prompt
             elif art_media is not None:
-                prompt = f"<{art_media}>"
+                prompt = f"<{art_media}> " + prompt
 
         return prompt
 
@@ -157,7 +159,13 @@ class VideoFrameDataset(Dataset):
                 while num_frames % 4 != 1:
                     num_frames -= 1
 
-            sampled_frame_indices = sample_block_indices(num_frames=num_frames, max_num_frames=self.max_num_frames)
+            if self.frame_sampling_stategy == "sample_evenly_spaced_indices":
+                sampled_frame_indices = sample_evenly_spaced_indices(
+                    num_frames=num_frames, max_num_frames=self.max_num_frames
+                )
+            else:
+                sampled_frame_indices = sample_block_indices(num_frames=num_frames, max_num_frames=self.max_num_frames)
+
             frame_img_list = [self._prepare_frame(frame_data[idx]) for idx in sampled_frame_indices]
             frame_progress = [frame_progress[idx] for idx in sampled_frame_indices]
 
@@ -171,7 +179,7 @@ class VideoFrameDataset(Dataset):
             raise (ValueError(e))
 
         return {
-            "video_dir": video_dir,
+            "video_dir": str(video_dir),
             "prompt": prompt,
             "video": frame_img_list,
             "reference_image": reference_image,

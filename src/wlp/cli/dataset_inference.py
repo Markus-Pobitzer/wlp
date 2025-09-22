@@ -1,7 +1,9 @@
 """ "Does inference on a dataset."""
 
 import argparse
+import json
 import pickle
+from io import BytesIO
 from pathlib import Path
 
 import torch
@@ -10,6 +12,7 @@ from tqdm import tqdm
 
 from wlp.dataset.video_pkl_dataset import VideoFrameDataset
 from wlp.pipelines.wan_pipelines_new import WanPainterVideoPipeline
+from wlp.utils.git import get_git_hash
 
 
 def wan_parser():
@@ -41,7 +44,7 @@ def wan_parser():
         default=None,
         help="Model ID with origin paths, e.g., Wan-AI/Wan2.1-T2V-1.3B:diffusion_pytorch_model*.safetensors. Comma-separated.",
     )
-    parser.add_argument("--output_path", type=str, default="./models", help="Output save path.")
+    parser.add_argument("--output_path", type=str, default="./inference", help="Output save path.")
     parser.add_argument("--lora_base_model", type=str, default=None, help="Which model LoRA is added to.")
     parser.add_argument(
         "--progress_steps_embedding",
@@ -64,6 +67,7 @@ if __name__ == "__main__":
         split=args.dataset_split,
         pad_frames=True,
         add_painting_keywords_to_prompt=True,
+        frame_sampling_stategy="sample_evenly_spaced_indices",  # If we have more than 81 Frames sample
     )
 
     model_configs = []
@@ -83,18 +87,33 @@ if __name__ == "__main__":
         print(f"Loading LoRA from {args.lora_base_model}.")
         pipe.load_lora_directly(lora_checkpoint=args.lora_base_model)
 
+    # Save metadata
+    metadata = {"git_hash": get_git_hash(), "arguments": vars(args)}
     output_path = Path(args.output_path)
+    output_path.mkdir(exist_ok=True, parents=True)
+    with open(str(output_path / "metadata.json"), "w", encoding="utf-8") as f:
+        json.dump(metadata, f, indent=2)
+
     for item in tqdm(val_dataset, desc="Generating Videos"):
         prompt = item["prompt"]
         input_image = item["reference_image"]
         progress_steps = item["progress_steps"]
-        video = pipe(prompt=prompt, input_image=input_image, cfg_scale=1.0, progress_steps=progress_steps)
+        progress_steps_list = [float(ps.item()) for ps in progress_steps]
+        video = pipe(prompt=prompt, input_image=input_image, cfg_scale=1.0, progress_steps=progress_steps_list)
         video_dir = Path(item["video_dir"])
         source = video_dir.parts[-2]
         video_url = video_dir.parts[-1]
-        out_dir = output_path / source / video_url / "generated_frame_data.pkl"
+        out_dir = output_path / source / video_url
         out_dir.mkdir(exist_ok=True)
 
-        with open(out_dir, "wb") as f:
-            for img in video:
-                pickle.dump(img, f)
+        image_data_list = []
+        for image in video:
+            buffer = BytesIO()
+            image.save(buffer, format="PNG")
+            image_data_list.append(buffer.getvalue())
+
+        with open(str(out_dir / "generated_frame_data.pkl"), "wb", encoding="utf-8") as fp:
+            pickle.dump(image_data_list, fp, protocol=pickle.HIGHEST_PROTOCOL)
+
+        with open(str(out_dir / "frame_progress.pkl"), "wb", encoding="utf-8") as fp:
+            pickle.dump(progress_steps_list, fp, protocol=pickle.HIGHEST_PROTOCOL)
