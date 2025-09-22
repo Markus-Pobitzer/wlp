@@ -111,7 +111,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         lora_checkpoint,
         alpha: float = 1,
         remove_prefix: Optional[str] = "pipe.dit.",
-        progress_steps_embedding: Optional[str] = "progress_steps_embedding",
+        progress_steps_embedding_key: Optional[str] = "progress_steps_embedding",
     ):
         """
         Loads a LoRA (Low-Rank Adaptation) checkpoint directly into the model.
@@ -124,7 +124,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
             alpha (float, optional): Scaling factor for the LoRA weights. Default is 1.
             remove_prefix (Optional[str], optional): Prefix to remove from the checkpoint keys before loading.
                 Useful when the checkpoint was saved with a module prefix (e.g., "pipe.dit."). Default is "pipe.dit.".
-            progress_steps_embedding (Optional[str], optional): Keys for the progress_steps_embedding weights in the checkpoint.
+            progress_steps_embedding_key (Optional[str], optional): Keys for the progress_steps_embedding weights in the checkpoint.
 
         Returns:
             None
@@ -138,10 +138,10 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         lora = load_state_dict(lora_checkpoint, torch_dtype=self.torch_dtype, device=self.device)
 
         # Since the progress step embeddings are not neccessaraly fixed, we load them here explicitly
-        if progress_steps_embedding is not None and progress_steps_embedding in lora:
-            load_result = self.dit.load_state_dict(lora[progress_steps_embedding], strict=False)  # type: ignore
+        if progress_steps_embedding_key is not None and progress_steps_embedding_key in lora:
+            load_result = self.dit.load_state_dict(lora[progress_steps_embedding_key], strict=False)  # type: ignore
             print(
-                f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {len(lora[progress_steps_embedding])} keys"
+                f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {len(lora[progress_steps_embedding_key])} keys"
             )
             if len(load_result[1]) > 0:
                 print(f"Following keys where unexpected when loading the progress_steps_embeddings: {load_result[1]}")
@@ -158,7 +158,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         lora_target_modules="q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2",
         lora_rank=64,
         remove_prefix: Optional[str] = "pipe.dit.",
-        progress_steps_embedding: Optional[str] = "progress_steps_embedding",
+        progress_steps_embedding_key: Optional[str] = "progress_steps_embedding",
     ):
         """
         Loads a LoRA (Low-Rank Adaptation) checkpoint into the model using adapter injection.
@@ -174,7 +174,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
             lora_rank (int, optional): Rank of the LoRA decomposition. Default is 64.
             remove_prefix (Optional[str], optional): Prefix to remove from checkpoint keys before loading.
                 Useful when the checkpoint was saved with a module prefix. Default is "pipe.dit.".
-            progress_steps_embedding (Optional[str], optional): Keys for the progress_steps_embedding weights in the checkpoint.
+            progress_steps_embedding_key (Optional[str], optional): Keys for the progress_steps_embedding weights in the checkpoint.
 
         Returns:
             None
@@ -188,10 +188,10 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         state_dict = load_state_dict(lora_checkpoint)
 
         # Since the progress step embeddings are not neccessaraly fixed, we load them here explicitly
-        if progress_steps_embedding is not None and progress_steps_embedding in state_dict:
-            load_result = model.load_state_dict(state_dict[progress_steps_embedding], strict=False)
+        if progress_steps_embedding_key is not None and progress_steps_embedding_key in state_dict:
+            load_result = model.load_state_dict(state_dict[progress_steps_embedding_key], strict=False)
             print(
-                f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {len(state_dict[progress_steps_embedding])} keys"
+                f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {len(state_dict[progress_steps_embedding_key])} keys"
             )
             if len(load_result[1]) > 0:
                 print(f"Following keys where unexpected when loading the progress_steps_embeddings: {load_result[1]}")

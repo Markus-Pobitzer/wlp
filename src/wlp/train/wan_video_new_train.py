@@ -81,6 +81,21 @@ class WanTrainingModule(pl.LightningModule):
             )
             if lora_checkpoint is not None:
                 state_dict = load_state_dict(lora_checkpoint)
+
+                # Since the progress step embeddings are not neccessaraly fixed, we load them here explicitly
+                if "progress_steps_embedding" in state_dict:
+                    load_result = model.load_state_dict(state_dict["progress_steps_embedding"], strict=False)
+                    print(
+                        f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {len(state_dict["progress_steps_embedding"])} keys"
+                    )
+                    if len(load_result[1]) > 0:
+                        print(
+                            f"Warning, following keys were unexpected when loading the progress_steps_embeddings: {load_result[1]}"
+                        )
+                if "module" in state_dict:
+                    # Was saved with DeepSpeed
+                    state_dict = state_dict["module"]
+                state_dict = remove_prefix_state_dict(state_dict, remove_prefix_in_ckpt)
                 state_dict = mapping_lora_state_dict(state_dict)
                 load_result = model.load_state_dict(state_dict, strict=False)
                 self.print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")

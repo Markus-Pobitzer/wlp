@@ -13,6 +13,9 @@ def wan_parser():
     parser = argparse.ArgumentParser(description="Training script.")
     parser.add_argument("--dataset_base_path", type=str, default="", required=True, help="Base path of the dataset.")
     parser.add_argument(
+        "--resume_ckpt_path", type=str, default=None, help="Checkpoint path from which it should be resumed."
+    )
+    parser.add_argument(
         "--height",
         type=int,
         default=480,
@@ -213,4 +216,4 @@ if __name__ == "__main__":
         print(f"Setting exclued_frozen_parameters from {trainer.strategy.exclude_frozen_parameters} to True.")
         trainer.strategy.exclude_frozen_parameters = True
         print(f"The exclued_frozen_parameters is now {trainer.strategy.exclude_frozen_parameters}.")
-    trainer.fit(model, dataset, val_dataloaders=val_dataset)
+    trainer.fit(model, dataset, val_dataloaders=val_dataset, ckpt_path=args.resume_ckpt_path)
