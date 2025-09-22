@@ -20,7 +20,7 @@ source .venv/bin/activate
 # If you need to download the models
 # huggingface-cli download Wan-AI/Wan2.1-I2V-14B-480P --local-dir ./models/Wan-AI/Wan2.1-I2V-14B-480P
 
-RESUME_CKPT="wlp-finetune/brib9wlf/checkpoints/epoch=2-step=1720.ckpt"
+RESUME_CKPT="wlp-finetune/brib9wlf/checkpoints/epoch=2-step=1720.ckpt/checkpoint"
 
 torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
   --dataset_base_path /home/markus.pobitzer/dataset/video_as_pkl_combined \
@@ -37,4 +37,4 @@ torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
   --training_strategy "deepspeed_stage_2" \
   --progress_steps_embedding "abl_1" \
   --resume_ckpt_path "$RESUME_CKPT" \
-  --lora_checkpoint "$RESUME_CKPT/checkpoint/mp_rank_00_model_states.pt"
+  --lora_checkpoint "$RESUME_CKPT/mp_rank_00_model_states.pt"
