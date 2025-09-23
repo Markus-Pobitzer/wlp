@@ -253,5 +253,5 @@ class WanTrainingModule(pl.LightningModule):
                 checkpoint.update(lora_state_dict)
         except Exception as e:
             self.print(
-                f"While figureing out if we are usign DeepSpeed and trying to save the trainable parameters something went wrong: {e}."
+                f"While figuring out if we are usign DeepSpeed and trying to save the trainable parameters something went wrong: {e}."
             )
