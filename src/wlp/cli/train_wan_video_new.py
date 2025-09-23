@@ -135,6 +135,12 @@ def wan_parser():
         choices=["abl_0", "abl_1"],
         help="How the progress step gets embedded.",
     )
+    parser.add_argument(
+        "--prob_ref_frame_variation",
+        type=float,
+        default=0.0,
+        help="Probability to sample a augmented (variation) of the reference frame.",
+    )
     parser.add_argument("--debug", default=False, action="store_true", help="If it is a debug run.")
     return parser
 
@@ -150,7 +156,7 @@ if __name__ == "__main__":
         split="train",
         pad_frames=True,
         add_painting_keywords_to_prompt=True,
-        prob_ref_frame_variation=0.25,
+        prob_ref_frame_variation=args.prob_ref_frame_variation,
     )
     val_dataset = VideoFrameDataset(
         dataset_dir=args.dataset_base_path,
