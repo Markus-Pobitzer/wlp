@@ -18,7 +18,7 @@ from wlp.utils.git import get_git_hash
 def wan_parser():
     parser = argparse.ArgumentParser(description="Inference script.")
     parser.add_argument("--dataset_base_path", type=str, default="", required=True, help="Base path of the dataset.")
-    parser.add_argument("--dataset_split", type=str, default="test", required=True, help="Dataset split.")
+    parser.add_argument("--dataset_split", type=str, default="test", help="Dataset split.")
     parser.add_argument(
         "--height",
         type=int,
