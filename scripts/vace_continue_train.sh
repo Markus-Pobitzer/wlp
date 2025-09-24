@@ -33,6 +33,7 @@ torchrun --nproc_per_node=1 src/wlp/cli/train_vace.py \
   --lora_base_model "dit" \
   --lora_target_modules "q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2" \
   --lora_rank 64 \
+  --use_gradient_checkpointing \
   --training_strategy "auto" \
   --progress_steps_embedding "abl_1" \
   --resume_ckpt_path "$RESUME_CKPT" \

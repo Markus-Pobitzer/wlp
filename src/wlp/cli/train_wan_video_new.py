@@ -65,6 +65,12 @@ def wan_parser():
     )
     parser.add_argument("--extra_inputs", default=None, help="Additional model inputs, comma-separated.")
     parser.add_argument(
+        "--use_gradient_checkpointing",
+        default=False,
+        action="store_true",
+        help="Whether to use gradient checkpointing.",
+    )
+    parser.add_argument(
         "--use_gradient_checkpointing_offload",
         default=False,
         action="store_true",
@@ -176,6 +182,7 @@ if __name__ == "__main__":
         lora_target_modules=args.lora_target_modules,
         lora_rank=args.lora_rank,
         lora_checkpoint=args.lora_checkpoint,
+        use_gradient_checkpointing=args.use_gradient_checkpointing,
         use_gradient_checkpointing_offload=args.use_gradient_checkpointing_offload,
         extra_inputs=args.extra_inputs,
         max_timestep_boundary=args.max_timestep_boundary,
@@ -192,7 +199,8 @@ if __name__ == "__main__":
         # progress_step_params_path="./models/WANPainter/abl_1.safetensors",
     )
     if args.logger == "wandb":
-        logger = WandbLogger(name="wlp", project="wlp-finetune")
+        wandb_name = f"wlp-{args.training_strategy}"
+        logger = WandbLogger(name=wandb_name, project="wlp-finetune")
     else:
         logger = None
 
