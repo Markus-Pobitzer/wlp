@@ -76,6 +76,22 @@ class WanTrainingModule(pl.LightningModule):
         # Freeze untrainable models
         self.pipe.freeze_except([] if trainable_models is None else trainable_models.split(","))
 
+        # Since the progress step embeddings are not neccessaraly fixed, we load them here explicitly
+        # Do this before the LoRA adapters get added otherwise the keys may not match
+        if lora_checkpoint is not None:
+            # State dict may get loaded twice
+            state_dict = load_state_dict(lora_checkpoint)
+            if "progress_steps_embedding" in state_dict:
+                load_result = self.pipe.dit.load_state_dict(state_dict["progress_steps_embedding"], strict=False)
+                num_loaded_keys = len(state_dict["progress_steps_embedding"]) - len(load_result[1])
+                print(
+                    f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {num_loaded_keys} keys"
+                )
+                if len(load_result[1]) > 0:
+                    print(
+                        f"Warning, following keys were unexpected when loading the progress_steps_embeddings: {load_result[1]}"
+                    )
+
         # Add LoRA to the base models
         if lora_base_model is not None:
             model = add_lora_to_model(
@@ -84,16 +100,6 @@ class WanTrainingModule(pl.LightningModule):
             if lora_checkpoint is not None:
                 state_dict = load_state_dict(lora_checkpoint)
 
-                # Since the progress step embeddings are not neccessaraly fixed, we load them here explicitly
-                if "progress_steps_embedding" in state_dict:
-                    load_result = model.load_state_dict(state_dict["progress_steps_embedding"], strict=False)
-                    print(
-                        f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {len(state_dict["progress_steps_embedding"])} keys"
-                    )
-                    if len(load_result[1]) > 0:
-                        print(
-                            f"Warning, following keys were unexpected when loading the progress_steps_embeddings: {load_result[1]}"
-                        )
                 if "module" in state_dict:
                     # Was saved with DeepSpeed
                     state_dict = state_dict["module"]

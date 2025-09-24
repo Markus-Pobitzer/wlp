@@ -183,18 +183,18 @@ class WanPainterVideoPipeline(WanVideoPipeline):
             - Updates `self.dit` with LoRA-injected weights.
             - Prints the number of keys loaded and warns about any unexpected keys in the checkpoint.
         """
-
-        model = add_lora_to_model(self.dit, target_modules=lora_target_modules.split(","), lora_rank=lora_rank)  # type: ignore
         state_dict = load_state_dict(lora_checkpoint)
-
+        # Load before the LoRA got added, otherwise the keys may not match
         # Since the progress step embeddings are not neccessaraly fixed, we load them here explicitly
         if progress_steps_embedding_key is not None and progress_steps_embedding_key in state_dict:
-            load_result = model.load_state_dict(state_dict[progress_steps_embedding_key], strict=False)
+            load_result = self.dit.load_state_dict(state_dict[progress_steps_embedding_key], strict=False)  # type: ignore
             print(
                 f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {len(state_dict[progress_steps_embedding_key])} keys"
             )
             if len(load_result[1]) > 0:
                 print(f"Following keys where unexpected when loading the progress_steps_embeddings: {load_result[1]}")
+
+        model = add_lora_to_model(self.dit, target_modules=lora_target_modules.split(","), lora_rank=lora_rank)  # type: ignore
 
         if "module" in state_dict:
             # Was saved with DeepSpeed
