@@ -105,9 +105,9 @@ class VaceTrainingModule(pl.LightningModule):
                 state_dict = remove_prefix_state_dict(state_dict, remove_prefix_in_ckpt)
                 state_dict = mapping_lora_state_dict(state_dict)
                 load_result = model.load_state_dict(state_dict, strict=False)
-                self.print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")
+                print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")
                 if len(load_result[1]) > 0:
-                    self.print(f"Warning, LoRA key mismatch! Unexpected keys in LoRA checkpoint: {load_result[1]}")
+                    print(f"Warning, LoRA key mismatch! Unexpected keys in LoRA checkpoint: {load_result[1]}")
             setattr(self.pipe, lora_base_model, model)
 
         # Store other configs

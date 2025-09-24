@@ -185,6 +185,11 @@ if __name__ == "__main__":
         output_dir=args.output_path,
         remove_prefix_in_ckpt=args.remove_prefix_in_ckpt,
         progress_steps_embedding=args.progress_steps_embedding,
+        # Everytime we train from scratch thos parameters get instanciated with different values
+        # By saving them explicitly to disk and loading them like this, we can enforce that
+        # they stay the same. But not sure if this is useful or wanted, we just need to make
+        # sure that the model for inference contains the correct values.
+        # progress_step_params_path="./models/WANPainter/abl_1.safetensors",
     )
     if args.logger == "wandb":
         logger = WandbLogger(name="wlp", project="wlp-finetune")
@@ -219,6 +224,7 @@ if __name__ == "__main__":
     )
     print(f"Current trainer strategy: {type(trainer.strategy).__name__}")
     if isinstance(trainer.strategy, DeepSpeedStrategy):
+        # Drastically reduces checkpoint size
         print(f"Setting exclued_frozen_parameters from {trainer.strategy.exclude_frozen_parameters} to True.")
         trainer.strategy.exclude_frozen_parameters = True
         print(f"The exclued_frozen_parameters is now {trainer.strategy.exclude_frozen_parameters}.")

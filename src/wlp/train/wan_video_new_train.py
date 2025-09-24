@@ -38,6 +38,7 @@ class WanTrainingModule(pl.LightningModule):
         output_dir: Optional[str] = None,
         remove_prefix_in_ckpt: str = "pipe.dit.",
         progress_steps_embedding: str = "abl_1",
+        progress_step_params_path: Optional[str] = None,
     ):
         super().__init__()
         self.learning_rate = learning_rate
@@ -66,6 +67,7 @@ class WanTrainingModule(pl.LightningModule):
                 device="cpu",
                 model_configs=model_configs,
                 progress_steps_embedding=progress_steps_embedding,
+                progress_step_params_path=progress_step_params_path,
             )
 
         # Reset training scheduler
@@ -98,9 +100,9 @@ class WanTrainingModule(pl.LightningModule):
                 state_dict = remove_prefix_state_dict(state_dict, remove_prefix_in_ckpt)
                 state_dict = mapping_lora_state_dict(state_dict)
                 load_result = model.load_state_dict(state_dict, strict=False)
-                self.print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")
+                print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")
                 if len(load_result[1]) > 0:
-                    self.print(f"Warning, LoRA key mismatch! Unexpected keys in LoRA checkpoint: {load_result[1]}")
+                    print(f"Warning, LoRA key mismatch! Unexpected keys in LoRA checkpoint: {load_result[1]}")
             setattr(self.pipe, lora_base_model, model)
 
         # Store other configs
