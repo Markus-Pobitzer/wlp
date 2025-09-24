@@ -201,7 +201,8 @@ if __name__ == "__main__":
         vace_ref_image_prob=args.vace_ref_image_prob,
     )
     if args.logger == "wandb":
-        logger = WandbLogger(name="wlp", project="wlp-finetune")
+        wandb_name = f"wlp-{args.progress_steps_embedding}-vp={args.vace_video_prob}-rip={args.vace_ref_image_prob}"
+        logger = WandbLogger(name=wandb_name, project="vace-finetune")
     else:
         logger = None
 
