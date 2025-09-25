@@ -244,10 +244,10 @@ class VaceTrainingModule(pl.LightningModule):
     def validation_step(self, batch, batch_idx):
         try:
             prompt = batch["prompt"][0]
-            input_image = batch["reference_image"]
+            vace_reference_image = batch["reference_image"]
             progress_steps = np.linspace(0, 1, num=81, dtype=np.float32).tolist()
             frame_list = self.pipe(
-                prompt=prompt, input_image=input_image, progress_steps=progress_steps, cfg_scale=1.0
+                prompt=prompt, vace_reference_image=vace_reference_image, progress_steps=progress_steps, cfg_scale=1.0
             )
             save_path = f"video_{self.eval_numb}.mp4"
             if self.output_dir is not None:
