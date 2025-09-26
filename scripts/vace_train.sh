@@ -33,5 +33,5 @@ torchrun --nproc_per_node=1 src/wlp/cli/train_vace.py \
   --use_gradient_checkpointing_offload \
   --training_strategy "auto" \
   --progress_steps_embedding "abl_1"
-# Wroked with rank 32 and a A100 80GB, butI think it is a bit small
+# Worked with rank 32 and a A100 80GB, butI think it is a bit small --> 40% of GPU Memory used
 # --lora_rank 32 \
