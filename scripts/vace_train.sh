@@ -28,8 +28,10 @@ torchrun --nproc_per_node=1 src/wlp/cli/train_vace.py \
   --output_path "./models/train/Wan2.1-VACE-1.3B_lora" \
   --lora_base_model "dit" \
   --lora_target_modules "q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2" \
-  --lora_rank 32 \
+  --lora_rank 64 \
   --use_gradient_checkpointing \
   --use_gradient_checkpointing_offload \
   --training_strategy "auto" \
   --progress_steps_embedding "abl_1"
+# Wroked with rank 32 and a A100 80GB, butI think it is a bit small
+# --lora_rank 32 \
