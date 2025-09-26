@@ -21,7 +21,6 @@ python src/wlp/cli/dataset_inference.py \
   --height 480 \
   --width 832 \
   --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
-  --remove_prefix_in_ckpt "pipe.dit." \
   --output_path "./inference" \
   --progress_steps_embedding "abl_1" \
   --lora_base_model "wlp-finetune/brib9wlf/checkpoints/epoch=2-step=1720.ckpt/checkpoint/mp_rank_00_model_states.pt"
