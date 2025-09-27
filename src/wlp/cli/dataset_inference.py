@@ -79,7 +79,7 @@ if __name__ == "__main__":
         ]
 
     pipe = WanPainterVideoPipeline.from_pretrained(
-        torch_dtype=torch.bfloat_16,
+        torch_dtype=torch.bfloat16,
         model_configs=model_configs,
         progress_steps_embedding=args.progress_steps_embedding,
     )
