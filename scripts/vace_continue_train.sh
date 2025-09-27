@@ -16,7 +16,7 @@ source .venv/bin/activate
 # If you need to download the models
 # huggingface-cli download Wan-AI/Wan2.1-VACE-1.3B --local-dir ./models/Wan-AI/Wan2.1-VACE-1.3B
 
-# "wlp-finetune/brib9wlf/checkpoints/epoch=2-step=1720.ckpt/checkpoint"
+# "wlp-finetune/brib9wlf/checkpoints/epoch=2-step=1720.ckpt"
 RESUME_CKPT="$1"
 
 
@@ -27,7 +27,7 @@ torchrun --nproc_per_node=1 src/wlp/cli/train_vace.py \
   --width 832 \
   --model_id_with_origin_paths "Wan-AI/Wan2.1-VACE-1.3B:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-VACE-1.3B:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-VACE-1.3B:Wan2.1_VAE.pth" \
   --learning_rate 1e-4 \
-  --max_epochs 5 \
+  --max_epochs 20 \
   --remove_prefix_in_ckpt "pipe.dit." \
   --output_path "./models/train/Wan2.1-VACE-1.3B_lora" \
   --lora_base_model "dit" \
@@ -37,7 +37,7 @@ torchrun --nproc_per_node=1 src/wlp/cli/train_vace.py \
   --training_strategy "auto" \
   --progress_steps_embedding "abl_1" \
   --resume_ckpt_path "$RESUME_CKPT" \
-  --lora_checkpoint "$RESUME_CKPT/mp_rank_00_model_states.pt" \
+  --lora_checkpoint "$RESUME_CKPT/checkpoint/mp_rank_00_model_states.pt" \
   --prob_ref_frame_variation "$REF_FRAME_VAR" \
   --vace_video_prob 1.0 \
   --vace_ref_image_prob 0.5
