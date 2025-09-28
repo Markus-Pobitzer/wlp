@@ -82,7 +82,10 @@ class WanTrainingModule(pl.LightningModule):
             # State dict may get loaded twice
             state_dict = load_state_dict(lora_checkpoint)
             if "progress_steps_embedding" in state_dict:
-                load_result = self.pipe.dit.load_state_dict(state_dict["progress_steps_embedding"], strict=False)
+                pse_state_dict = state_dict["progress_steps_embedding"].to(
+                    device=self.pipe.device, dtype=self.pipe.torch_dtype
+                )
+                load_result = self.pipe.dit.load_state_dict(pse_state_dict, strict=False)
                 num_loaded_keys = len(state_dict["progress_steps_embedding"]) - len(load_result[1])
                 print(
                     f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {num_loaded_keys} keys"
@@ -105,6 +108,7 @@ class WanTrainingModule(pl.LightningModule):
                     state_dict = state_dict["module"]
                 state_dict = remove_prefix_state_dict(state_dict, remove_prefix_in_ckpt)
                 state_dict = mapping_lora_state_dict(state_dict)
+                state_dict = state_dict.to(device=self.pipe.device, dtype=self.pipe.torch_dtype)
                 load_result = model.load_state_dict(state_dict, strict=False)
                 print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")
                 if len(load_result[1]) > 0:

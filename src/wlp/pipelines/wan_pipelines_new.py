@@ -139,7 +139,8 @@ class WanPainterVideoPipeline(WanVideoPipeline):
 
         # Since the progress step embeddings are not neccessaraly fixed, we load them here explicitly
         if progress_steps_embedding_key is not None and progress_steps_embedding_key in lora:
-            load_result = self.dit.load_state_dict(lora[progress_steps_embedding_key], strict=False)  # type: ignore
+            pse_state_dict = lora[progress_steps_embedding_key].to(device=self.device, dtype=self.torch_dtype)
+            load_result = self.dit.load_state_dict(pse_state_dict, strict=False)  # type: ignore
             print(
                 f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {len(lora[progress_steps_embedding_key])} keys"
             )
@@ -187,7 +188,8 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         # Load before the LoRA got added, otherwise the keys may not match
         # Since the progress step embeddings are not neccessaraly fixed, we load them here explicitly
         if progress_steps_embedding_key is not None and progress_steps_embedding_key in state_dict:
-            load_result = self.dit.load_state_dict(state_dict[progress_steps_embedding_key], strict=False)  # type: ignore
+            pse_state_dict = state_dict[progress_steps_embedding_key].to(device=self.device, dtype=self.torch_dtype)
+            load_result = self.dit.load_state_dict(pse_state_dict, strict=False)  # type: ignore
             print(
                 f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {len(state_dict[progress_steps_embedding_key])} keys"
             )
@@ -201,6 +203,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
             state_dict = state_dict["module"]
         state_dict = remove_prefix_state_dict(state_dict, remove_prefix)
         state_dict = mapping_lora_state_dict(state_dict)
+        state_dict = state_dict.to(device=self.device, dtype=self.torch_dtype)
         load_result = model.load_state_dict(state_dict, strict=False)
         self.dit = model  # type: ignore
         print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")
@@ -292,6 +295,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         # progress_steps
         if progress_steps is not None:
             progress_steps = torch.tensor(progress_steps)  # type: ignore
+
         # Inputs
         inputs_posi = {
             "prompt": prompt,
