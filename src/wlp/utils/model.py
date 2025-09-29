@@ -2,6 +2,7 @@
 
 from typing import Optional
 
+import torch
 from peft import LoraConfig, inject_adapter_in_model
 
 
@@ -39,3 +40,28 @@ def remove_prefix_state_dict(state_dict, remove_prefix: Optional[str] = "pipe.di
             state_dict_[name] = param
         state_dict = state_dict_
     return state_dict
+
+
+def move_state_dict(state_dict, dtype=None, device=None):
+    """
+    Move all tensor-like entries in a state_dict to the specified dtype and device.
+
+    Args:
+        state_dict (dict): The PyTorch state_dict to process.
+        dtype (torch.dtype, optional): Desired data type (e.g., torch.float32).
+        device (torch.device or str, optional): Desired device (e.g., 'cuda', 'cpu').
+
+    Returns:
+        dict: A new state_dict with tensors moved to the specified dtype and device.
+    """
+    new_state_dict = {}
+    for key, value in state_dict.items():
+        if isinstance(value, torch.Tensor):
+            new_state_dict[key] = value.to(dtype=dtype, device=device)
+        elif isinstance(value, torch.nn.Parameter):
+            # Convert Parameter to Tensor before moving
+            new_state_dict[key] = value.data.to(dtype=dtype, device=device)
+        else:
+            # Leave non-tensor entries untouched
+            new_state_dict[key] = value
+    return new_state_dict

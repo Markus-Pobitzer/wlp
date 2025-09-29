@@ -15,7 +15,7 @@ from PIL import Image
 
 from wlp.pipelines.wan_pipelines_new import WanPainterVideoPipeline
 from wlp.utils.index_sampler import select_indices
-from wlp.utils.model import add_lora_to_model, mapping_lora_state_dict, remove_prefix_state_dict
+from wlp.utils.model import add_lora_to_model, mapping_lora_state_dict, move_state_dict, remove_prefix_state_dict
 
 
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
@@ -87,8 +87,8 @@ class VaceTrainingModule(pl.LightningModule):
             # State dict may get loaded twice
             state_dict = load_state_dict(lora_checkpoint)
             if "progress_steps_embedding" in state_dict:
-                pse_state_dict = state_dict["progress_steps_embedding"].to(
-                    device=self.pipe.device, dtype=self.pipe.torch_dtype
+                pse_state_dict = move_state_dict(
+                    state_dict["progress_steps_embedding"], device=self.pipe.device, dtype=self.pipe.torch_dtype
                 )
                 load_result = self.pipe.dit.load_state_dict(pse_state_dict, strict=False)
                 num_loaded_keys = len(state_dict["progress_steps_embedding"]) - len(load_result[1])
@@ -113,7 +113,7 @@ class VaceTrainingModule(pl.LightningModule):
                     state_dict = state_dict["module"]
                 state_dict = remove_prefix_state_dict(state_dict, remove_prefix_in_ckpt)
                 state_dict = mapping_lora_state_dict(state_dict)
-                state_dict = state_dict.to(device=self.pipe.device, dtype=self.pipe.torch_dtype)
+                state_dict = move_state_dict(state_dict, device=self.pipe.device, dtype=self.pipe.torch_dtype)
                 load_result = model.load_state_dict(state_dict, strict=False)
                 print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")
                 if len(load_result[1]) > 0:

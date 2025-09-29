@@ -11,7 +11,7 @@ from tqdm import tqdm
 
 from wlp.model.wan_model import WanPainterModel
 from wlp.pipelines.fn_wan_video_custom import model_fn_wan_video_custom
-from wlp.utils.model import add_lora_to_model, mapping_lora_state_dict, remove_prefix_state_dict
+from wlp.utils.model import add_lora_to_model, mapping_lora_state_dict, move_state_dict, remove_prefix_state_dict
 
 
 class WanPainterVideoPipeline(WanVideoPipeline):
@@ -139,7 +139,9 @@ class WanPainterVideoPipeline(WanVideoPipeline):
 
         # Since the progress step embeddings are not neccessaraly fixed, we load them here explicitly
         if progress_steps_embedding_key is not None and progress_steps_embedding_key in lora:
-            pse_state_dict = lora[progress_steps_embedding_key].to(device=self.device, dtype=self.torch_dtype)
+            pse_state_dict = move_state_dict(
+                lora[progress_steps_embedding_key], device=self.device, dtype=self.torch_dtype
+            )
             load_result = self.dit.load_state_dict(pse_state_dict, strict=False)  # type: ignore
             print(
                 f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {len(lora[progress_steps_embedding_key])} keys"
@@ -188,7 +190,9 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         # Load before the LoRA got added, otherwise the keys may not match
         # Since the progress step embeddings are not neccessaraly fixed, we load them here explicitly
         if progress_steps_embedding_key is not None and progress_steps_embedding_key in state_dict:
-            pse_state_dict = state_dict[progress_steps_embedding_key].to(device=self.device, dtype=self.torch_dtype)
+            pse_state_dict = move_state_dict(
+                state_dict[progress_steps_embedding_key], device=self.device, dtype=self.torch_dtype
+            )
             load_result = self.dit.load_state_dict(pse_state_dict, strict=False)  # type: ignore
             print(
                 f"Loaded the progress_steps_embedding keys found in the LoRA checkpoint: {lora_checkpoint}, total {len(state_dict[progress_steps_embedding_key])} keys"
@@ -203,7 +207,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
             state_dict = state_dict["module"]
         state_dict = remove_prefix_state_dict(state_dict, remove_prefix)
         state_dict = mapping_lora_state_dict(state_dict)
-        state_dict = state_dict.to(device=self.device, dtype=self.torch_dtype)
+        state_dict = move_state_dict(state_dict, device=self.device, dtype=self.torch_dtype)
         load_result = model.load_state_dict(state_dict, strict=False)
         self.dit = model  # type: ignore
         print(f"LoRA checkpoint loaded: {lora_checkpoint}, total {len(state_dict)} keys")
