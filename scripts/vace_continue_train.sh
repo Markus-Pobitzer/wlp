@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH -p long
-#SBATCH -J vace_train
+#SBATCH -J vace
 #SBATCH -t 24:00:00
 #SBATCH -N 1
 #SBATCH -n 1

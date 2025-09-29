@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH -p long
-#SBATCH -J wlp_2GPUs
+#SBATCH -J 2_wlp
 #SBATCH -t 24:00:00
 #SBATCH -N 1
 #SBATCH -n 2
