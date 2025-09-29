@@ -125,7 +125,7 @@ def wan_parser():
         "--training_strategy",
         type=str,
         default="auto",
-        choices=["auto", "deepspeed_stage_1", "deepspeed_stage_2", "deepspeed_stage_3"],
+        choices=["auto", "fsdp", "ddp", "deepspeed_stage_1", "deepspeed_stage_2", "deepspeed_stage_3"],
         help="Training strategy",
     )
     parser.add_argument(
