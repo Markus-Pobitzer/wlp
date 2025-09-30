@@ -35,4 +35,5 @@ torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
   --use_gradient_checkpointing \
   --use_gradient_checkpointing_offload \
   --training_strategy "auto" \
-  --progress_steps_embedding "abl_1"
+  --progress_steps_embedding "abl_1" \
+  --progress_step_params_path "./models/WANPainter/abl_1.safetensors"

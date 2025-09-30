@@ -141,6 +141,12 @@ def wan_parser():
         default=0.0,
         help="Probability to sample a augmented (variation) of the reference frame.",
     )
+    parser.add_argument(
+        "--progress_step_params_path",
+        type=str,
+        default=None,  # "./models/WANPainter/abl_1.safetensors"
+        help="Instanciate the parameters from disk, making sure that all instances work with the same values.",
+    )
     parser.add_argument("--debug", default=False, action="store_true", help="If it is a debug run.")
     return parser
 
@@ -206,9 +212,8 @@ if __name__ == "__main__":
         progress_steps_embedding=args.progress_steps_embedding,
         # Everytime we train from scratch thos parameters get instanciated with different values
         # By saving them explicitly to disk and loading them like this, we can enforce that
-        # they stay the same. But not sure if this is useful or wanted, we just need to make
-        # sure that the model for inference contains the correct values.
-        # progress_step_params_path="./models/WANPainter/abl_1.safetensors",
+        # they stay the same.
+        progress_step_params_path=args.progress_step_params_path,
     )
     if args.logger == "wandb":
         wandb_name = f"wlp-{args.training_strategy}"

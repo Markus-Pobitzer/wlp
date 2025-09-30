@@ -33,4 +33,5 @@ torchrun --nproc_per_node=2 src/wlp/cli/train_wan_video_new.py \
   --use_gradient_checkpointing_offload \
   --training_strategy "ddp" \
   --progress_steps_embedding "abl_1" \
+  --progress_step_params_path "./models/WANPainter/abl_1.safetensors"
 #  --debug

@@ -43,6 +43,7 @@ class VaceTrainingModule(pl.LightningModule):
         progress_steps_embedding: str = "abl_1",
         vace_video_prob: float = 0.0,
         vace_ref_image_prob: float = 1.0,
+        progress_step_params_path: Optional[str] = None,
     ):
         super().__init__()
         self.learning_rate = learning_rate
@@ -53,6 +54,7 @@ class VaceTrainingModule(pl.LightningModule):
         self.progress_steps_embedding = progress_steps_embedding
         self.vace_video_prob = vace_video_prob
         self.vace_ref_image_prob = vace_ref_image_prob
+        self.progress_step_params_path = progress_step_params_path
         # Load models
         model_configs = []
         if model_paths is not None:
@@ -73,6 +75,7 @@ class VaceTrainingModule(pl.LightningModule):
                 device="cpu",
                 model_configs=model_configs,
                 progress_steps_embedding=progress_steps_embedding,
+                progress_step_params_path=progress_step_params_path,
             )
 
         # Reset training scheduler
