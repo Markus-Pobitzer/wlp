@@ -39,7 +39,7 @@ if __name__ == "__main__":
         "base_path", default="models/WANPainter/", type=str, help="Directory to save the .safetensors file."
     )
     parser.add_argument(
-        "name", default="abl1", type=str, help="Filename (without extension) for the .safetensors file."
+        "name", default="abl_1", type=str, help="Filename (without extension) for the .safetensors file."
     )
     parser.add_argument(
         "model_id_with_origin_paths",
