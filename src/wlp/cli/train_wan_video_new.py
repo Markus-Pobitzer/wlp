@@ -218,7 +218,12 @@ if __name__ == "__main__":
         progress_step_params_path=args.progress_step_params_path,
     )
     if args.logger == "wandb":
-        wandb_name = f"wlp-{args.training_strategy}"
+        wandb_name = "wlp"
+        if args.lora_checkpoint is not None:
+            wandb_name += "-resume"
+        if args.prob_ref_frame_variation > 0:
+            wandb_name += f"-prfv={args.prob_ref_frame_variation}"
+        # wandb_name += f"-{args.training_strategy}"
         logger = WandbLogger(name=wandb_name, project="wlp-finetune")
     else:
         logger = None
