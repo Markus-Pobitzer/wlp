@@ -76,7 +76,6 @@ def wan_parser():
         action="store_true",
         help="Whether to offload gradient checkpointing to CPU memory.",
     )
-    parser.add_argument("--gradient_accumulation_steps", type=int, default=1, help="Gradient accumulation steps.")
     parser.add_argument(
         "--max_timestep_boundary",
         type=float,

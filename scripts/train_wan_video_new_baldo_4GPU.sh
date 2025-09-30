@@ -34,6 +34,5 @@ torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
   --lora_rank 64 \
   --use_gradient_checkpointing \
   --use_gradient_checkpointing_offload \
-  --gradient_accumulation_steps 4 \
   --training_strategy "auto" \
   --progress_steps_embedding "abl_1"
