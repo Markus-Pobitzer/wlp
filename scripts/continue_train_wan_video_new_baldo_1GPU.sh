@@ -1,13 +1,13 @@
 #!/bin/bash
 #SBATCH -p long
-#SBATCH -J 4_ds2__wlp
+#SBATCH -J 1_resume
 #SBATCH -t 24:00:00
 #SBATCH -N 1
-#SBATCH -n 4
-#SBATCH --gres=gpu:a100.80:4
-#SBATCH --mem=320G
-#SBATCH --ntasks-per-node=4
+#SBATCH -n 1
+#SBATCH --gres=gpu:a100.80:1
+#SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=4
+#SBATCH --mem=64G
 #SBATCH -o slurm_log/slurm-%j.out
 #SBATCH -e slurm_log/slurm-%j.err
 
@@ -15,12 +15,25 @@
 # ntasks-per-node as additional setting as noted
 # in the documentation of pytorhc lightning.
 
+
+# Usage: ./script.sh <RESUME_CKPT_PATH> [use_ref_frame_var]
+
 source .venv/bin/activate
 
 # If you need to download the models
 # huggingface-cli download Wan-AI/Wan2.1-I2V-14B-480P --local-dir ./models/Wan-AI/Wan2.1-I2V-14B-480P
 
-torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
+# "wlp-finetune/brib9wlf/checkpoints/epoch=2-step=1720.ckpt"
+RESUME_CKPT="$1"
+REF_FRAME_VAR=0.0
+
+# Check if second argument is provided
+if [ "$2" ]; then
+  REF_FRAME_VAR=1.0
+fi
+
+
+torchrun --nproc_per_node=1 src/wlp/cli/train_wan_video_new.py \
   --dataset_base_path /home/markus.pobitzer/dataset/video_as_pkl_combined \
   --height 480 \
   --width 832 \
@@ -33,5 +46,12 @@ torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
   --lora_target_modules "q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2" \
   --lora_rank 64 \
   --use_gradient_checkpointing \
-  --training_strategy "deepspeed_stage_2" \
-  --progress_steps_embedding "abl_1"
+  --use_gradient_checkpointing_offload \
+  --training_strategy "auto" \
+  --progress_steps_embedding "abl_1" \
+  --resume_ckpt_path "$RESUME_CKPT" \
+  --lora_checkpoint "$RESUME_CKPT" \
+  --prob_ref_frame_variation "$REF_FRAME_VAR"
+
+# DeepSpeed Checkpoint
+# --lora_checkpoint "$RESUME_CKPT/checkpoint/mp_rank_00_model_states.pt" \

@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH -p long
-#SBATCH -J 4-ds2_wlp
+#SBATCH -J 4GPU
 #SBATCH -t 24:00:00
 #SBATCH -N 1
 #SBATCH -n 4
@@ -33,5 +33,6 @@ torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
   --lora_target_modules "q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2" \
   --lora_rank 64 \
   --use_gradient_checkpointing \
-  --training_strategy "deepspeed_stage_2" \
+  --use_gradient_checkpointing_offload \
+  --training_strategy "auto" \
   --progress_steps_embedding "abl_1"
