@@ -151,6 +151,10 @@ class VaceTrainingModule(pl.LightningModule):
     # ============ FROM WanTrainingModule ==================
 
     def forward_preprocess(self, data):
+        # Converting the tensor to PIL Images
+        data["reference_image"] = Image.fromarray(data["reference_image"].numpy()[0])
+        data["video"] = [Image.fromarray(img.numpy()[0]) for img in data["video"]]
+
         # CFG-sensitive parameters
         inputs_posi = {"prompt": data["prompt"]}
         inputs_nega = {}
@@ -247,6 +251,10 @@ class VaceTrainingModule(pl.LightningModule):
 
     def validation_step(self, batch, batch_idx):
         try:
+            # Converting the tensor to PIL Images
+            batch["reference_image"] = Image.fromarray(batch["reference_image"].numpy()[0])
+            # batch["video"] = [Image.fromarray(img.numpy()[0]) for img in batch["video"]]
+
             prompt = batch["prompt"][0]
             vace_reference_image = batch["reference_image"]
             progress_steps = np.linspace(0, 1, num=81, dtype=np.float32).tolist()

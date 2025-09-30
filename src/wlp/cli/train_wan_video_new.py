@@ -4,6 +4,7 @@ import lightning as pl
 import torch
 from lightning.pytorch.loggers import WandbLogger
 from lightning.pytorch.strategies import DeepSpeedStrategy
+from torch.utils.data import DataLoader
 
 from wlp.dataset.video_pkl_dataset import VideoFrameDataset
 from wlp.train.wan_video_new_train import WanTrainingModule
@@ -100,14 +101,8 @@ def wan_parser():
         default=None,
         help="Number of checkpoint saving invervals. If None, checkpoints will be saved every epoch.",
     )
-    parser.add_argument("--dataset_num_workers", type=int, default=0, help="Number of workers for data loading.")
+    parser.add_argument("--dataset_num_workers", type=int, default=4, help="Number of workers for data loading.")
     parser.add_argument("--weight_decay", type=float, default=0.01, help="Weight decay.")
-    parser.add_argument(
-        "--dataloader_num_workers",
-        type=int,
-        default=1,
-        help="Number of subprocesses to use for data loading. 0 means that the data will be loaded in the main process.",
-    )
     parser.add_argument(
         "--accumulate_grad_batches",
         type=int,
@@ -173,6 +168,24 @@ if __name__ == "__main__":
         add_painting_keywords_to_prompt=True,
     )
 
+    train_loader = DataLoader(
+        dataset,
+        batch_size=1,
+        shuffle=True,
+        num_workers=args.dataset_num_workers,
+        persistent_workers=args.dataset_num_workers > 0,
+        pin_memory=True,
+        drop_last=True,
+    )
+    val_loader = DataLoader(
+        val_dataset,
+        batch_size=1,
+        shuffle=False,
+        num_workers=max(1, args.dataset_num_workers // 2),
+        persistent_workers=args.dataset_num_workers > 0,
+        pin_memory=True,
+    )
+
     model = WanTrainingModule(
         model_paths=args.model_paths,
         model_id_with_origin_paths=args.model_id_with_origin_paths,
@@ -235,4 +248,4 @@ if __name__ == "__main__":
         print(f"Setting exclued_frozen_parameters from {trainer.strategy.exclude_frozen_parameters} to True.")
         trainer.strategy.exclude_frozen_parameters = True
         print(f"The exclued_frozen_parameters is now {trainer.strategy.exclude_frozen_parameters}.")
-    trainer.fit(model, dataset, val_dataloaders=val_dataset, ckpt_path=args.resume_ckpt_path)
+    trainer.fit(model, train_loader, val_dataloaders=val_loader, ckpt_path=args.resume_ckpt_path)

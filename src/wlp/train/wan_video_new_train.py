@@ -10,6 +10,7 @@ from diffsynth import load_state_dict, save_video
 from diffsynth.pipelines.wan_video_new import ModelConfig
 from filelock import FileLock
 from lightning.pytorch.strategies import DeepSpeedStrategy
+from PIL import Image
 
 from wlp.pipelines.wan_pipelines_new import WanPainterVideoPipeline
 from wlp.utils.model import add_lora_to_model, mapping_lora_state_dict, move_state_dict, remove_prefix_state_dict
@@ -146,6 +147,10 @@ class WanTrainingModule(pl.LightningModule):
     # ============ FROM WanTrainingModule ==================
 
     def forward_preprocess(self, data):
+        # Converting the tensor to PIL Images
+        data["reference_image"] = Image.fromarray(data["reference_image"].numpy()[0])
+        data["video"] = [Image.fromarray(img.numpy()[0]) for img in data["video"]]
+
         # CFG-sensitive parameters
         inputs_posi = {"prompt": data["prompt"]}
         inputs_nega = {}
@@ -212,6 +217,10 @@ class WanTrainingModule(pl.LightningModule):
 
     def validation_step(self, batch, batch_idx):
         try:
+            # Converting the tensor to PIL Images
+            batch["reference_image"] = Image.fromarray(batch["reference_image"].numpy()[0])
+            # batch["video"] = [Image.fromarray(img.numpy()[0]) for img in batch["video"]]
+
             prompt = batch["prompt"][0]
             input_image = batch["reference_image"]
             progress_steps = np.linspace(0, 1, num=81, dtype=np.float32).tolist()

@@ -65,6 +65,7 @@ if __name__ == "__main__":
         height=args.height,
         width=args.width,
         split=args.dataset_split,
+        return_pil_imgs=True,
         pad_frames=True,
         add_painting_keywords_to_prompt=True,
         frame_sampling_stategy="sample_evenly_spaced_indices",  # If we have more than 81 Frames sample

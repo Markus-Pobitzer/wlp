@@ -6,6 +6,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
 
+import numpy as np
 import torch
 from PIL import Image
 from torch.utils.data import Dataset
@@ -22,12 +23,22 @@ class VideoFrameDataset(Dataset):
     PyTorch Dataset for loading video frames and progress values from a custom directory structure.
 
     Each item corresponds to one video and returns:
-        - frames: List of compressed image bytes
-        - progress: List of float progress values
+        - frames: List of PIL images or NumPy arrays
+        - progress: List of float progress values as a tensor
+        - reference image: A reference frame (PIL or NumPy array)
+        - prompt: A string prompt describing the video
 
     Args:
         dataset_dir (str): Root directory of the dataset.
-        split (str): Either 'train' or 'test'.
+        max_num_frames (int): Maximum number of frames to sample per video.
+        height (int): Target height for resized frames.
+        width (int): Target width for resized frames.
+        split (str): Dataset split, either 'train' or 'test'.
+        pad_frames (bool): Whether to pad frames to maintain aspect ratio.
+        return_pil_imgs (bool): If True, returns PIL images instead of NumPy arrays (not compatible with DataLoader).
+        add_painting_keywords_to_prompt (bool): Whether to prepend art metadata to the prompt.
+        prob_ref_frame_variation (float): Probability of using a reference frame variation instead of the default.
+        frame_sampling_stategy (str): Frame sampling strategy, either 'sample_block_indices' or 'sample_evenly_spaced_indices'.
     """
 
     def __init__(
@@ -38,6 +49,7 @@ class VideoFrameDataset(Dataset):
         width=832,
         split: str = "train",
         pad_frames: bool = False,
+        return_pil_imgs: bool = False,  # If set to True returns the Pil images but can not be used in DataLoader!
         add_painting_keywords_to_prompt: bool = False,
         prob_ref_frame_variation: float = 0.0,
         frame_sampling_stategy: str = "sample_block_indices",
@@ -49,6 +61,7 @@ class VideoFrameDataset(Dataset):
         self.height = height
         self.width = width
         self.pad_frames = pad_frames
+        self.return_pil_imgs = return_pil_imgs
         # Adds painting media/style keywords to prompt
         self.add_painting_keywords_to_prompt = add_painting_keywords_to_prompt
         # If prob_ref_frame_variation is set to > 0., than chance of sampling ref frame
@@ -61,7 +74,13 @@ class VideoFrameDataset(Dataset):
             random.shuffle(self.video_dirs)
 
     def _collect_video_dirs(self) -> List[Path]:
-        """Collects all video subdirectories under the split."""
+        """
+        Collects all video subdirectories under the dataset split directory.
+
+        Returns:
+            List[Path]: Sorted list of video directory paths.
+        """
+
         split_dir = self.dataset_dir / self.split
         video_dirs = []
         for source_dir in split_dir.iterdir():
@@ -72,6 +91,15 @@ class VideoFrameDataset(Dataset):
         return sorted(video_dirs)
 
     def _get_art_metadata(self, video_dir: Path) -> Tuple[Optional[str], Optional[str], Optional[str]]:
+        """
+        Retrieves art metadata (style, genre, media) for a given video directory.
+
+        Args:
+            video_dir (Path): Path to the video directory.
+
+        Returns:
+            Tuple[Optional[str], Optional[str], Optional[str]]: Art style, genre, and media if available.
+        """
         source = video_dir.parts[-2]
         video_url = video_dir.parts[-1]
 
@@ -87,6 +115,15 @@ class VideoFrameDataset(Dataset):
         return None, None, None
 
     def _prepare_prompt(self, video_dir: Path) -> str:
+        """
+        Constructs a prompt string for the video, optionally including art metadata.
+
+        Args:
+            video_dir (Path): Path to the video directory.
+
+        Returns:
+            str: The constructed prompt.
+        """
         prompt = self.debug_caption
         if self.add_painting_keywords_to_prompt:
             art_style, _, art_media = self._get_art_metadata(video_dir=video_dir)
@@ -98,6 +135,16 @@ class VideoFrameDataset(Dataset):
         return prompt
 
     def _load_ref_frame(self, video_dir: Path, frame_data: List[bytes]) -> Image.Image:
+        """
+        Loads the reference frame for a video. If variation is enabled, may load a random variation.
+
+        Args:
+            video_dir (Path): Path to the video directory.
+            frame_data (List[bytes]): List of frame image bytes.
+
+        Returns:
+            Image.Image: The processed reference frame image.
+        """
         reference_frame_path = video_dir / "reference_frame.png"
         ref_frame_varaitions_path = video_dir / "ref_frame_variations_data.pkl"
         reference_frame = None
@@ -128,6 +175,15 @@ class VideoFrameDataset(Dataset):
         return reference_frame
 
     def _prepare_frame(self, frame: bytes) -> Image.Image:
+        """
+        Decodes and resizes a single frame from bytes.
+
+        Args:
+            frame (bytes): Compressed image bytes.
+
+        Returns:
+            Image.Image: The processed PIL image.
+        """
         img = Image.open(BytesIO(frame))
         # We always keep the aspect ratio of the image
         if self.pad_frames:
@@ -140,6 +196,20 @@ class VideoFrameDataset(Dataset):
         return len(self.video_dirs)
 
     def __getitem__(self, idx: int) -> Any:
+        """
+        Loads and processes a single video sample.
+
+        Args:
+            idx (int): Index of the video sample.
+
+        Returns:
+            dict: A dictionary containing:
+                - 'video_dir' (str): Path to the video directory.
+                - 'prompt' (str): Prompt string.
+                - 'video' (List[np.ndarray] or List[PIL.Image.Image]): List of processed frames.
+                - 'reference_image' (np.ndarray or PIL.Image.Image): Reference frame.
+                - 'progress_steps' (torch.Tensor): Tensor of progress values.
+        """
         video_dir = self.video_dirs[idx]
         frame_path = video_dir / "frame_data.pkl"
         progress_path = video_dir / "frame_progress.pkl"
@@ -148,7 +218,7 @@ class VideoFrameDataset(Dataset):
             with open(frame_path, "rb") as f:
                 frame_data: List[bytes] = pickle.load(f)
 
-            reference_image = self._load_ref_frame(video_dir=video_dir, frame_data=frame_data)
+            reference_image: Any = self._load_ref_frame(video_dir=video_dir, frame_data=frame_data)
 
             with open(progress_path, "rb") as f:
                 frame_progress: List[float] = pickle.load(f)
@@ -166,12 +236,17 @@ class VideoFrameDataset(Dataset):
             else:
                 sampled_frame_indices = sample_block_indices(num_frames=num_frames, max_num_frames=self.max_num_frames)
 
-            frame_img_list = [self._prepare_frame(frame_data[idx]) for idx in sampled_frame_indices]
+            frame_img_list: List[Any] = [self._prepare_frame(frame_data[idx]) for idx in sampled_frame_indices]
             frame_progress = [frame_progress[idx] for idx in sampled_frame_indices]
 
             frame_progress_data = torch.tensor(frame_progress)  # [N]
 
             prompt = self._prepare_prompt(video_dir=video_dir)
+
+            if not self.return_pil_imgs:
+                # np.array can be converted to a tensor therefore it can be laoded with DataLoader
+                reference_image = np.array(reference_image)
+                frame_img_list = [np.array(img) for img in frame_img_list]
 
         except Exception as e:
             logger.error(f"While loading data for video {video_dir} an error occurred: {e}")
