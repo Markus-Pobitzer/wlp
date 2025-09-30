@@ -49,9 +49,11 @@ torchrun --nproc_per_node=1 src/wlp/cli/train_wan_video_new.py \
   --use_gradient_checkpointing_offload \
   --training_strategy "auto" \
   --progress_steps_embedding "abl_1" \
-  --resume_ckpt_path "$RESUME_CKPT" \
   --lora_checkpoint "$RESUME_CKPT" \
   --prob_ref_frame_variation "$REF_FRAME_VAR"
+
+# Right now we only checkpoint the trainable params without the metadata for Lighning therefore following line can not be applied:
+#  --resume_ckpt_path "$RESUME_CKPT" \
 
 # DeepSpeed Checkpoint
 # --lora_checkpoint "$RESUME_CKPT/checkpoint/mp_rank_00_model_states.pt" \
