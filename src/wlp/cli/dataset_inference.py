@@ -87,6 +87,7 @@ if __name__ == "__main__":
     if args.lora_base_model is not None:
         print(f"Loading LoRA from {args.lora_base_model}.")
         pipe.load_lora_directly(lora_checkpoint=args.lora_base_model)
+    pipe.enable_vram_management()
 
     # Save metadata
     metadata = {"git_hash": get_git_hash(), "arguments": vars(args)}
