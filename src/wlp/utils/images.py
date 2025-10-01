@@ -1,6 +1,7 @@
 """Utiltiy functions for images."""
 
-from typing import Tuple, Union
+import os
+from typing import List, Tuple, Union
 
 from PIL import Image, ImageOps
 
@@ -96,3 +97,16 @@ def pil_transform(image: Image.Image, resolution: int):
 
     image = image.crop((left, top, right, bottom))
     return image
+
+
+def load_images_from_folder(img_folder: str) -> List[Image.Image]:
+    images = []
+    for filename in os.listdir(img_folder):
+        file_path = os.path.join(img_folder, filename)
+        if os.path.isfile(file_path):
+            try:
+                img = Image.open(file_path)
+                images.append(img)
+            except IOError:
+                pass
+    return images
