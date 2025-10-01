@@ -45,6 +45,18 @@ def wan_parser():
         default=None,
         help="Model ID with origin paths, e.g., Wan-AI/Wan2.1-T2V-1.3B:diffusion_pytorch_model*.safetensors. Comma-separated.",
     )
+    parser.add_argument(
+        "--device",
+        type=str,
+        default="cuda",
+        help="Device to load the model.",
+    )
+    parser.add_argument(
+        "--enable_vram_management",
+        default=False,
+        action="store_true",
+        help="Enables Vram management for lower GPU Memory footprint.",
+    )
     parser.add_argument("--output_path", type=str, default="./style_transfer", help="Output save path.")
     parser.add_argument("--lora_base_model", type=str, default=None, help="Which model LoRA is added to.")
     parser.add_argument(
@@ -73,7 +85,10 @@ if __name__ == "__main__":
         torch_dtype=torch.bfloat16,
         model_configs=model_configs,
         progress_steps_embedding=args.progress_steps_embedding,
+        device=args.device,
     )
+    if args.enable_vram_management:
+        pipe.enable_vram_management()
     if args.lora_base_model is not None:
         print(f"Loading LoRA from {args.lora_base_model}.")
         pipe.load_lora_directly(lora_checkpoint=args.lora_base_model)
