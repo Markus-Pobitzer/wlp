@@ -51,12 +51,6 @@ def wan_parser():
         default="cuda",
         help="Device to load the model.",
     )
-    parser.add_argument(
-        "--enable_vram_management",
-        default=False,
-        action="store_true",
-        help="Enables Vram management for lower GPU Memory footprint.",
-    )
     parser.add_argument("--output_path", type=str, default="./style_transfer", help="Output save path.")
     parser.add_argument("--lora_base_model", type=str, default=None, help="Which model LoRA is added to.")
     parser.add_argument(
@@ -90,16 +84,7 @@ if __name__ == "__main__":
     if args.lora_base_model is not None:
         print(f"Loading LoRA from {args.lora_base_model}.")
         pipe.load_lora_directly(lora_checkpoint=args.lora_base_model)
-    try:
-        print(f"Text encoder {pipe.text_encoder.device}")
-    except Exception as e:
-        print(e)
-    if args.enable_vram_management:
-        pipe.enable_vram_management()
-    try:
-        print(f"Text encoder {pipe.text_encoder.device}")
-    except Exception as e:
-        print(e)
+    pipe.enable_vram_management()
 
     # Save metadata
     metadata = {"git_hash": get_git_hash(), "arguments": vars(args)}
