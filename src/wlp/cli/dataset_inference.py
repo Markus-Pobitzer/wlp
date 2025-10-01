@@ -3,9 +3,11 @@
 import argparse
 import json
 import pickle
+import random
 from io import BytesIO
 from pathlib import Path
 
+import numpy as np
 import torch
 from diffsynth.utils import ModelConfig
 from tqdm import tqdm
@@ -36,6 +38,12 @@ def wan_parser():
         type=int,
         default=81,
         help="Number of frames per video. Frames are sampled from the video prefix.",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="seed for reproduciability.",
     )
     parser.add_argument("--model_paths", type=str, default=None, help="Paths to load models. In JSON format.")
     parser.add_argument(
@@ -95,6 +103,13 @@ if __name__ == "__main__":
     output_path.mkdir(exist_ok=True, parents=True)
     with open(str(output_path / "metadata.json"), "w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=2)
+
+    # RNG resetting
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    torch.cuda.manual_seed(args.seed)
+    torch.cuda.manual_seed_all(args.seed)
 
     for item in tqdm(val_dataset, desc="Generating Videos"):
         prompt = item["prompt"]

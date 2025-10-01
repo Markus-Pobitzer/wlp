@@ -38,6 +38,12 @@ def wan_parser():
         default=81,
         help="Number of frames per video. Frames are sampled from the video prefix.",
     )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="seed for reproduciability.",
+    )
     parser.add_argument("--model_paths", type=str, default=None, help="Paths to load models. In JSON format.")
     parser.add_argument(
         "--model_id_with_origin_paths",
@@ -112,6 +118,12 @@ if __name__ == "__main__":
         out_dir.mkdir(exist_ok=True)
 
         for prompt in prompt_list:
-            video = pipe(prompt=prompt, input_image=input_image, cfg_scale=1.0, progress_steps=progress_steps_list)
+            video = pipe(
+                prompt=prompt,
+                input_image=input_image,
+                cfg_scale=1.0,
+                progress_steps=progress_steps_list,
+                seed=args.seed,
+            )
             video_dir = str(out_dir / f"{prompt}.mp4")
             save_video(video, save_path=video_dir, fps=3, quality=5)
