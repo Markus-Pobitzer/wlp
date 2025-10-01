@@ -12,7 +12,7 @@ from tqdm import tqdm
 
 from wlp.pipelines.wan_pipelines_new import WanPainterVideoPipeline
 from wlp.utils.git import get_git_hash
-from wlp.utils.images import load_images_from_folder, pil_resize
+from wlp.utils.images import load_images_and_filenames_from_folder, pil_resize
 
 
 def wan_parser():
@@ -106,15 +106,16 @@ if __name__ == "__main__":
         "<oil> Painting process step by step.",
         "<pencil> Painting process step by step.",
     ]
-    img_list = load_images_from_folder(args.img_folder)
+    img_list, filename_list = load_images_and_filenames_from_folder(args.img_folder)
     img_list = [pil_resize(image=img, target_size=(args.width, args.height), pad_input=True) for img in img_list]
+    print(f"Found {len(img_list)} images in {args.img_folder}")
     progress_steps_list = np.linspace(0, 1, num=args.num_frames, dtype=np.float32).tolist()
-    for img in tqdm(img_list, desc="Generating Videos"):
-        img_file_name = img.filename
+    for img, filename in tqdm(zip(img_list, filename_list), desc="Generating Videos"):
+        print(f"Working on {filename}")
         input_image = img
 
         # Not sure if every filename can be converted to a diretory name
-        out_dir = output_path / img_file_name
+        out_dir = output_path / filename
         out_dir.mkdir(exist_ok=True)
 
         for prompt in prompt_list:

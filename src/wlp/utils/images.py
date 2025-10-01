@@ -99,14 +99,16 @@ def pil_transform(image: Image.Image, resolution: int):
     return image
 
 
-def load_images_from_folder(img_folder: str) -> List[Image.Image]:
+def load_images_and_filenames_from_folder(img_folder: str) -> Tuple[List[Image.Image], List[str]]:
     images = []
+    filenames = []
     for filename in os.listdir(img_folder):
         file_path = os.path.join(img_folder, filename)
         if os.path.isfile(file_path):
             try:
                 img = Image.open(file_path)
                 images.append(img)
+                filenames.append(filename)
             except IOError:
                 pass
-    return images
+    return images, filenames
