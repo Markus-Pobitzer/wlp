@@ -11,7 +11,15 @@
 #SBATCH -o slurm_log/slurm-%j.out
 #SBATCH -e slurm_log/slurm-%j.err
 
+
+# Check if both parameters are provided
+if [ -z "$1" ] || [ -z "$2" ]; then
+  echo "Usage: $0 <LORA_CKPT> <OUT_PATH>"
+  exit 1
+fi
+
 LORA_CKPT="$1"
+OUT_PATH="$2"
 
 source .venv/bin/activate
 
@@ -20,4 +28,5 @@ python src/wlp/cli/style_transfer_inference.py \
   --img_folder /home/tlong/mpobitzer/style_transer_imgs \
   --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
   --lora_base_model "$LORA_CKPT" \
+  --output_path "$OUT_PATH" \
   --progress_steps_embedding "abl_1" \
