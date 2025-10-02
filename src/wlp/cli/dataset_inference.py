@@ -121,7 +121,7 @@ if __name__ == "__main__":
         source = video_dir.parts[-2]
         video_url = video_dir.parts[-1]
         out_dir = output_path / source / video_url
-        out_dir.mkdir(exist_ok=True)
+        out_dir.mkdir(exist_ok=True, parents=True)
 
         image_data_list = []
         for image in video:
