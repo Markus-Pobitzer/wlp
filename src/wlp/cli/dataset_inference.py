@@ -129,8 +129,8 @@ if __name__ == "__main__":
             image.save(buffer, format="PNG")
             image_data_list.append(buffer.getvalue())
 
-        with open(str(out_dir / "generated_frame_data.pkl"), "wb", encoding="utf-8") as fp:
+        with open(str(out_dir / "generated_frame_data.pkl"), "wb") as fp:
             pickle.dump(image_data_list, fp, protocol=pickle.HIGHEST_PROTOCOL)
 
-        with open(str(out_dir / "frame_progress.pkl"), "wb", encoding="utf-8") as fp:
+        with open(str(out_dir / "frame_progress.pkl"), "wb") as fp:
             pickle.dump(progress_steps_list, fp, protocol=pickle.HIGHEST_PROTOCOL)
