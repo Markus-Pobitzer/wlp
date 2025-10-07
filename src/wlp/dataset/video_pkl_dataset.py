@@ -37,6 +37,7 @@ class VideoFrameDataset(Dataset):
         pad_frames (bool): Whether to pad frames to maintain aspect ratio.
         return_pil_imgs (bool): If True, returns PIL images instead of NumPy arrays (not compatible with DataLoader).
         add_painting_keywords_to_prompt (bool): Whether to prepend art metadata to the prompt.
+        add_reference_frame_tag (bool): Whether to load and prepand tags (description) for the reference frame.
         prob_ref_frame_variation (float): Probability of using a reference frame variation instead of the default.
         frame_sampling_stategy (str): Frame sampling strategy, either 'sample_block_indices' or 'sample_evenly_spaced_indices'.
     """
@@ -51,6 +52,7 @@ class VideoFrameDataset(Dataset):
         pad_frames: bool = False,
         return_pil_imgs: bool = False,  # If set to True returns the Pil images but can not be used in DataLoader!
         add_painting_keywords_to_prompt: bool = False,
+        add_reference_frame_tag: bool = False,
         prob_ref_frame_variation: float = 0.0,
         frame_sampling_stategy: str = "sample_block_indices",
     ):
@@ -64,6 +66,8 @@ class VideoFrameDataset(Dataset):
         self.return_pil_imgs = return_pil_imgs
         # Adds painting media/style keywords to prompt
         self.add_painting_keywords_to_prompt = add_painting_keywords_to_prompt
+        # Adds tags/description for reference frame
+        self.add_reference_frame_tag = add_reference_frame_tag
         # If prob_ref_frame_variation is set to > 0., than chance of sampling ref frame
         self.prob_ref_frame_variation = prob_ref_frame_variation
         self.frame_sampling_stategy = frame_sampling_stategy
@@ -131,6 +135,18 @@ class VideoFrameDataset(Dataset):
                 prompt = "<loomis> " + prompt
             elif art_media is not None:
                 prompt = f"<{art_media}> " + prompt
+
+        # Add tag (description) of the reference frame
+        if self.add_reference_frame_tag:
+            ref_frame_tag_path = video_dir / "reference_frame_tags.pkl"
+            try:
+                with open(ref_frame_tag_path, "rb") as f:
+                    reference_frame_tags: List[str] = pickle.load(f)
+                if len(reference_frame_tags) > 0:
+                    tag = random.choice(reference_frame_tags)
+                    prompt += " " + tag
+            except Exception as e:
+                logger.info(f"Was not able to load reference_frame_tags from {str(ref_frame_tag_path)}: {e}")
 
         return prompt
 
