@@ -234,6 +234,7 @@ class WanTrainingModule(pl.LightningModule):
             self.eval_numb += 1
             save_video(frame_list, save_path=save_path, fps=3, quality=5)
             wandb.log({"video": wandb.Video(save_path, format="mp4")})
+            self.print(f"Prompt for validation: {prompt}")
         except Exception as e:
             self.print("Encountered following excpetion while validating:", e)
 

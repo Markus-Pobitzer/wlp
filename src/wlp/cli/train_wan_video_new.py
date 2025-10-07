@@ -136,6 +136,12 @@ def wan_parser():
         help="How the progress step gets embedded.",
     )
     parser.add_argument(
+        "--add_reference_frame_tag",
+        default=False,
+        action="store_true",
+        help="Whether to add the tags (descriptions) to the training prompt.",
+    )
+    parser.add_argument(
         "--prob_ref_frame_variation",
         type=float,
         default=0.0,
@@ -162,6 +168,7 @@ if __name__ == "__main__":
         split="train",
         pad_frames=True,
         add_painting_keywords_to_prompt=True,
+        add_reference_frame_tag=args.add_reference_frame_tag,
         prob_ref_frame_variation=args.prob_ref_frame_variation,
     )
     val_dataset = VideoFrameDataset(
@@ -172,6 +179,7 @@ if __name__ == "__main__":
         split="test",
         pad_frames=True,
         add_painting_keywords_to_prompt=True,
+        add_reference_frame_tag=args.add_reference_frame_tag,
     )
 
     train_loader = DataLoader(
