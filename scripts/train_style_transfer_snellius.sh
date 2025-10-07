@@ -30,7 +30,7 @@ fi
 
 
 torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
-  --dataset_base_path /home/markus.pobitzer/dataset/video_as_pkl_combined \
+  --dataset_base_path /home/tlong/mpobitzer/dataset/video_as_pkl_combined \
   --height 480 \
   --width 832 \
   --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
