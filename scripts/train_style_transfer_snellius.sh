@@ -1,11 +1,11 @@
 #!/bin/bash
-#SBATCH -J train_style_transfer
+#SBATCH -J 4GPU_style_transfer
 #SBATCH -t 24:00:00
 #SBATCH -N 1
 #SBATCH -n 4
 #SBATCH --partition=gpu_h100
 #SBATCH --gres=gpu:4
-#SBATCH --mem=320G
+#SBATCH --mem=400G
 #SBATCH --ntasks-per-node=4
 #SBATCH --cpus-per-task=16
 #SBATCH -o slurm_log/slurm-%j.out
@@ -35,7 +35,7 @@ torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
   --width 832 \
   --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
   --learning_rate 1e-4 \
-  --max_epochs 20 \
+  --max_epochs 40 \
   --remove_prefix_in_ckpt "pipe.dit." \
   --output_path "./models/train/Wan2.1-I2V-14B-480P_lora" \
   --lora_base_model "dit" \
