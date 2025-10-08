@@ -55,7 +55,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
             pipe.initialize_usp()
 
         # Download and load models
-        model_manager = ModelManager()
+        model_manager = ModelManager(downloading_priority=["HuggingFace", "ModelScope"])
         for model_config in model_configs:
             model_config.download_if_necessary(use_usp=use_usp)
             model_manager.load_model(
