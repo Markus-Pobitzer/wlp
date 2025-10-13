@@ -12,25 +12,33 @@
 #SBATCH -e slurm_log/slurm-%j.err
 
 
-# Usage: ./script.sh <RESUME_CKPT_PATH> [use_ref_frame_var]
+# Usage: ./script.sh <DATASET_PATH> <RESUME_CKPT_PATH> [use_ref_frame_var]
 
 source .venv/bin/activate
+
+DEFAULT_DATASET_PATH="/home/tlong/mpobitzer/dataset/video_as_pkl_combined"
+
+# Use first argument if provided, otherwise use default
+DATASET_PATH="${1:-$DEFAULT_DATASET_PATH}"
+
+# Print the dataset path being used
+echo "Using dataset base path: $DATASET_PATH"
 
 # If you need to download the models
 # huggingface-cli download Wan-AI/Wan2.1-I2V-14B-480P --local-dir ./models/Wan-AI/Wan2.1-I2V-14B-480P
 
 # "wlp-finetune/brib9wlf/checkpoints/epoch=2-step=1720.ckpt"
-RESUME_CKPT="$1"
+RESUME_CKPT="$2"
 REF_FRAME_VAR=0.0
 
 # Check if second argument is provided
-if [ "$2" ]; then
+if [ "$3" ]; then
   REF_FRAME_VAR=1.0
 fi
 
 
 torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
-  --dataset_base_path /home/tlong/mpobitzer/dataset/video_as_pkl_combined \
+  --dataset_base_path "$DATASET_PATH" \
   --height 480 \
   --width 832 \
   --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
