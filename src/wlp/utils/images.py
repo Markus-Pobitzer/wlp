@@ -33,6 +33,38 @@ def pil_resize(
     return image
 
 
+def undo_pil_resize(
+    image: Image.Image,
+    target_size: Tuple[int, int],
+) -> Image.Image:
+    """Undo the resizing and padding of the input image to the a new image with size target_size.
+
+    Args:
+        image: Input image to be processed.
+        target_size: Target size (width, height).
+
+    Returns:
+        The resized image
+    """
+    tmp_img = Image.new(mode="RGB", size=target_size)
+    # Get the resized image size
+    tmp_img = ImageOps.contain(tmp_img, size=image.size)
+
+    # Undo padding by center cropping
+    width, height = image.size
+    tmp_width, tmp_height = tmp_img.size
+
+    left = int(round((width - tmp_width) / 2.0))
+    top = int(round((height - tmp_height) / 2.0))
+    right = left + tmp_width
+    bottom = top + tmp_height
+    cropped = image.crop((left, top, right, bottom))
+
+    # Undo resizing
+    ret = cropped.resize(target_size)
+    return ret
+
+
 def resize_and_center_crop_pil(
     image: Image.Image, target_width: int, target_height: int, resample: int = Image.Resampling.LANCZOS
 ) -> Image.Image:

@@ -10,11 +10,13 @@ from pathlib import Path
 import numpy as np
 import torch
 from diffsynth.utils import ModelConfig
+from PIL import Image
 from tqdm import tqdm
 
 from wlp.dataset.video_pkl_dataset import VideoFrameDataset
 from wlp.pipelines.wan_pipelines_new import WanPainterVideoPipeline
 from wlp.utils.git import get_git_hash
+from wlp.utils.images import undo_pil_resize
 
 
 def wan_parser():
@@ -129,6 +131,18 @@ if __name__ == "__main__":
         video_url = video_dir.parts[-1]
         out_dir = output_path / source / video_url
         out_dir.mkdir(exist_ok=True, parents=True)
+
+        # Since the input frames got resized and padded we want to undo this transfer in the ouptut
+        reference_frame_path = Path(item["video_dir"]) / "reference_frame.png"
+        try:
+            reference_frame = Image.open(reference_frame_path)
+            og_size = reference_frame.size
+            video = [undo_pil_resize(img, og_size) for img in video]
+        except Exception:
+            print(
+                f"Was not able to get original size of reference Frame in {str(reference_frame_path)} the output for this video may have a different image size than the input."
+            )
+            pass
 
         image_data_list = []
         for image in video:
