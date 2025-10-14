@@ -61,6 +61,11 @@ def wan_parser():
         choices=["abl_0", "abl_1"],
         help="How the progress step gets embedded.",
     )
+    parser.add_argument(
+        "--add_reference_frame_tag",
+        action="store_true",
+        help="If set adds the tags (desciption) of the reference painting.",
+    )
     return parser
 
 
@@ -76,6 +81,7 @@ if __name__ == "__main__":
         return_pil_imgs=True,
         pad_frames=True,
         add_painting_keywords_to_prompt=True,
+        add_reference_frame_tag=args.add_reference_frame_tag,
         frame_sampling_stategy="sample_evenly_spaced_indices",  # If we have more than 81 Frames sample
     )
 
@@ -100,6 +106,7 @@ if __name__ == "__main__":
     # Save metadata
     metadata = {"git_hash": get_git_hash(), "arguments": vars(args)}
     output_path = Path(args.output_path)
+    output_path = output_path / args.dataset_split
     output_path.mkdir(exist_ok=True, parents=True)
     with open(str(output_path / "metadata.json"), "w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=2)
@@ -129,7 +136,7 @@ if __name__ == "__main__":
             image.save(buffer, format="PNG")
             image_data_list.append(buffer.getvalue())
 
-        with open(str(out_dir / "generated_frame_data.pkl"), "wb") as fp:
+        with open(str(out_dir / "frame_data.pkl"), "wb") as fp:
             pickle.dump(image_data_list, fp, protocol=pickle.HIGHEST_PROTOCOL)
 
         with open(str(out_dir / "frame_progress.pkl"), "wb") as fp:
