@@ -29,6 +29,7 @@ python src/wlp/cli/dataset_inference.py \
   --dataset_base_path /home/tlong/mpobitzer/dataset/video_as_pkl_combined \
   --height 480 \
   --width 832 \
+  --reverse_frame_order \
   --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
   --output_path "$OUT_PATH" \
   --progress_steps_embedding "" \
