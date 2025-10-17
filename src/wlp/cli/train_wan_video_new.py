@@ -35,6 +35,12 @@ def wan_parser():
         help="Number of frames per video. Frames are sampled from the video prefix.",
     )
     parser.add_argument(
+        "--frame_sampling_stategy",
+        type=str,
+        default="sample_randomly_by_bins",
+        help="How to sample frames in the video if it exceeds num_frames.",
+    )
+    parser.add_argument(
         "--data_file_keys", type=str, default="image,video", help="Data file keys in the metadata. Comma-separated."
     )
     parser.add_argument("--model_paths", type=str, default=None, help="Paths to load models. In JSON format.")
@@ -171,6 +177,7 @@ if __name__ == "__main__":
         max_num_frames=args.num_frames,
         height=args.height,
         width=args.width,
+        frame_sampling_stategy=args.frame_sampling_stategy,
         split="train",
         pad_frames=True,
         add_painting_keywords_to_prompt=args.add_painting_keywords_to_prompt,
@@ -182,6 +189,7 @@ if __name__ == "__main__":
         max_num_frames=args.num_frames,
         height=args.height,
         width=args.width,
+        frame_sampling_stategy=args.frame_sampling_stategy,
         split="test",
         pad_frames=True,
         add_painting_keywords_to_prompt=args.add_painting_keywords_to_prompt,

@@ -62,8 +62,8 @@ def wan_parser():
     parser.add_argument(
         "--progress_steps_embedding",
         type=str,
-        default="abl_1",
-        choices=["abl_0", "abl_1"],
+        default="",
+        choices=["", "abl_0", "abl_1"],
         help="How the progress step gets embedded.",
     )
     return parser

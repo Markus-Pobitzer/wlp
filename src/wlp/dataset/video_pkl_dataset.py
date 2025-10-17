@@ -11,7 +11,7 @@ import torch
 from PIL import Image
 from torch.utils.data import Dataset
 
-from wlp.utils.frame_sampler import sample_block_indices, sample_evenly_spaced_indices
+from wlp.utils.frame_sampler import sample_block_indices, sample_evenly_spaced_indices, sample_randomly_by_bins
 from wlp.utils.images import pil_resize, resize_and_center_crop_pil
 
 
@@ -39,7 +39,7 @@ class VideoFrameDataset(Dataset):
         add_painting_keywords_to_prompt (bool): Whether to prepend art metadata to the prompt.
         add_reference_frame_tag (bool): Whether to load and prepand tags (description) for the reference frame.
         prob_ref_frame_variation (float): Probability of using a reference frame variation instead of the default.
-        frame_sampling_stategy (str): Frame sampling strategy, either 'sample_block_indices' or 'sample_evenly_spaced_indices'.
+        frame_sampling_stategy (str): Frame sampling strategy, in ['sample_block_indices', 'sample_evenly_spaced_indices', 'sample_randomly_by_bins'].
     """
 
     def __init__(
@@ -54,7 +54,7 @@ class VideoFrameDataset(Dataset):
         add_painting_keywords_to_prompt: bool = False,
         add_reference_frame_tag: bool = False,
         prob_ref_frame_variation: float = 0.0,
-        frame_sampling_stategy: str = "sample_block_indices",
+        frame_sampling_stategy: str = "sample_evenly_spaced_indices",
     ):
         assert split in ["train", "test"], "Split must be 'train' or 'test'"
         self.dataset_dir = Path(dataset_dir)
@@ -245,7 +245,11 @@ class VideoFrameDataset(Dataset):
                 while num_frames % 4 != 1:
                     num_frames -= 1
 
-            if self.frame_sampling_stategy == "sample_evenly_spaced_indices":
+            if self.frame_sampling_stategy == "sample_randomly_by_bins":
+                sampled_frame_indices = sample_randomly_by_bins(
+                    num_frames=num_frames, max_num_frames=self.max_num_frames
+                )
+            elif self.frame_sampling_stategy == "sample_evenly_spaced_indices":
                 sampled_frame_indices = sample_evenly_spaced_indices(
                     num_frames=num_frames, max_num_frames=self.max_num_frames
                 )
