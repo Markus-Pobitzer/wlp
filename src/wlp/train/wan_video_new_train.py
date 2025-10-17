@@ -38,7 +38,7 @@ class WanTrainingModule(pl.LightningModule):
         weight_decay=0,
         output_dir: Optional[str] = None,
         remove_prefix_in_ckpt: str = "pipe.dit.",
-        progress_steps_embedding: str = "abl_1",
+        progress_steps_embedding: str = "",
         progress_step_params_path: Optional[str] = None,
     ):
         super().__init__()

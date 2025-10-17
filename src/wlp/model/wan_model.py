@@ -60,7 +60,7 @@ class WanPainterModel(WanModel):
         torch_dtype,
         device,
         model_resource="civitai",
-        progress_steps_embedding: str = "abl_1",
+        progress_steps_embedding: str = "",
         progress_step_params_path: Optional[str] = None,
     ):
         state_dict = {}
@@ -102,7 +102,7 @@ class WanPainterModel(WanModel):
         if len(missing_keys) > 0:
             print(f"Following keys are missing from the model: {missing_keys}")
             print(
-                "This should only be the case when initializing the new parameters for the first time. If this happens during inference something went wrong."
+                "This should only be the case when initializing the new parameters for the first time! Make sure to load the parameters or train them."
             )
         if len(unexpected_keys) > 0:
             print(f"Unexpected keys found while loading the model: {unexpected_keys}")

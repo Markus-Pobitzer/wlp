@@ -131,9 +131,15 @@ def wan_parser():
     parser.add_argument(
         "--progress_steps_embedding",
         type=str,
-        default="abl_1",
-        choices=["abl_0", "abl_1"],
+        default="",
+        choices=["", "abl_0", "abl_1"],
         help="How the progress step gets embedded.",
+    )
+    parser.add_argument(
+        "--add_painting_keywords_to_prompt",
+        default=False,
+        action="store_true",
+        help="Whether to add the art style keyword: i.e. <loomis>, <oil>.",
     )
     parser.add_argument(
         "--add_reference_frame_tag",
@@ -167,7 +173,7 @@ if __name__ == "__main__":
         width=args.width,
         split="train",
         pad_frames=True,
-        add_painting_keywords_to_prompt=True,
+        add_painting_keywords_to_prompt=args.add_painting_keywords_to_prompt,
         add_reference_frame_tag=args.add_reference_frame_tag,
         prob_ref_frame_variation=args.prob_ref_frame_variation,
     )
@@ -178,7 +184,7 @@ if __name__ == "__main__":
         width=args.width,
         split="test",
         pad_frames=True,
-        add_painting_keywords_to_prompt=True,
+        add_painting_keywords_to_prompt=args.add_painting_keywords_to_prompt,
         add_reference_frame_tag=args.add_reference_frame_tag,
     )
 

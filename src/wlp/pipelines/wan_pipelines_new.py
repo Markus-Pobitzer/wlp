@@ -27,7 +27,7 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         tokenizer_config: ModelConfig = ModelConfig(model_id="Wan-AI/Wan2.1-T2V-1.3B", origin_file_pattern="google/*"),
         redirect_common_files: bool = True,
         use_usp=False,
-        progress_steps_embedding: str = "abl_1",
+        progress_steps_embedding: str = "",
         progress_step_params_path: Optional[str] = None,
     ):
         # Redirect model path
