@@ -70,6 +70,12 @@ def wan_parser():
         help="How the progress step gets embedded.",
     )
     parser.add_argument(
+        "--add_painting_keywords_to_prompt",
+        default=False,
+        action="store_true",
+        help="Whether to add the art style keyword: i.e. <loomis>, <oil>.",
+    )
+    parser.add_argument(
         "--add_reference_frame_tag",
         action="store_true",
         help="If set adds the tags (desciption) of the reference painting.",
