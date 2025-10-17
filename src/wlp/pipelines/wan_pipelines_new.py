@@ -19,6 +19,30 @@ class WanPainterVideoPipeline(WanVideoPipeline):
         super().__init__(device=device, torch_dtype=torch_dtype, tokenizer_path=tokenizer_path)
         self.model_fn = model_fn_wan_video_custom
 
+    def training_loss(self, **inputs):
+        max_timestep_boundary = int(inputs.get("max_timestep_boundary", 1) * self.scheduler.num_train_timesteps)
+        min_timestep_boundary = int(inputs.get("min_timestep_boundary", 0) * self.scheduler.num_train_timesteps)
+        timestep_id = torch.randint(min_timestep_boundary, max_timestep_boundary, (1,))
+        timestep = self.scheduler.timesteps[timestep_id].to(dtype=self.torch_dtype, device=self.device)
+
+        inputs["latents"] = self.scheduler.add_noise(inputs["input_latents"], inputs["noise"], timestep)
+        training_target = self.scheduler.training_target(inputs["input_latents"], inputs["noise"], timestep)
+
+        noise_pred = self.model_fn(**inputs, timestep=timestep)
+
+        if inputs.get("mask_loss", False):
+            torch_mask = torch.zeros(noise_pred.shape).to(noise_pred.device, dtype=noise_pred.dtype)
+            # Only first frame gets influenced by the loss
+            # Normally 4 frames are packed into one dimension but first frame takes up one dimension alone.
+            torch_mask[:, :, 0, :, :] = 1
+
+            noise_pred *= torch_mask
+            training_target *= torch_mask
+
+        loss = torch.nn.functional.mse_loss(noise_pred.float(), training_target.float())
+        loss = loss * self.scheduler.training_weight(timestep)
+        return loss
+
     @staticmethod
     def from_pretrained(
         torch_dtype: torch.dtype = torch.bfloat16,

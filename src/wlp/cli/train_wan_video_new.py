@@ -160,6 +160,12 @@ def wan_parser():
         help="Whether to add the tags (descriptions) to the training prompt.",
     )
     parser.add_argument(
+        "--mask_loss",
+        default=False,
+        action="store_true",
+        help="If set applies the FlowMatching loss only on the first generated frame.",
+    )
+    parser.add_argument(
         "--prob_ref_frame_variation",
         type=float,
         default=0.0,
@@ -239,6 +245,7 @@ if __name__ == "__main__":
         weight_decay=args.weight_decay,
         output_dir=args.output_path,
         remove_prefix_in_ckpt=args.remove_prefix_in_ckpt,
+        mask_loss=args.mask_loss,
         progress_steps_embedding=args.progress_steps_embedding,
         # Everytime we train from scratch thos parameters get instanciated with different values
         # By saving them explicitly to disk and loading them like this, we can enforce that

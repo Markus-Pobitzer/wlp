@@ -38,6 +38,7 @@ class WanTrainingModule(pl.LightningModule):
         weight_decay=0,
         output_dir: Optional[str] = None,
         remove_prefix_in_ckpt: str = "pipe.dit.",
+        mask_loss: bool = False,  # If set applies the FlowMatching loss only on the first frame
         progress_steps_embedding: str = "",
         progress_step_params_path: Optional[str] = None,
     ):
@@ -47,6 +48,7 @@ class WanTrainingModule(pl.LightningModule):
         self.output_dir = output_dir
         self.eval_numb = 0
         self.remove_prefix_in_ckpt = remove_prefix_in_ckpt
+        self.mask_loss = mask_loss
         self.progress_steps_embedding = progress_steps_embedding
         # Load models
         model_configs = []
@@ -165,6 +167,7 @@ class WanTrainingModule(pl.LightningModule):
             "num_frames": len(data["video"]),
             "input_image": data["reference_image"],
             "progress_steps": data["progress_steps"],
+            "mask_loss": self.mask_loss,
             # Please do not modify the following parameters
             # unless you clearly know what this will cause.
             "cfg_scale": 1,
