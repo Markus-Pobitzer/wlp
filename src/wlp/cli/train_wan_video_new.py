@@ -41,6 +41,12 @@ def wan_parser():
         help="How to sample frames in the video if it exceeds num_frames.",
     )
     parser.add_argument(
+        "--reverse_frame_order",
+        default=False,
+        action="store_true",
+        help="Whether to reverse the frame order in the dataset.",
+    )
+    parser.add_argument(
         "--data_file_keys", type=str, default="image,video", help="Data file keys in the metadata. Comma-separated."
     )
     parser.add_argument("--model_paths", type=str, default=None, help="Paths to load models. In JSON format.")
@@ -179,6 +185,7 @@ if __name__ == "__main__":
         width=args.width,
         frame_sampling_stategy=args.frame_sampling_stategy,
         split="train",
+        reverse_frame_order=args.reverse_frame_order,
         pad_frames=True,
         add_painting_keywords_to_prompt=args.add_painting_keywords_to_prompt,
         add_reference_frame_tag=args.add_reference_frame_tag,
@@ -191,6 +198,7 @@ if __name__ == "__main__":
         width=args.width,
         frame_sampling_stategy=args.frame_sampling_stategy,
         split="test",
+        reverse_frame_order=args.reverse_frame_order,
         pad_frames=True,
         add_painting_keywords_to_prompt=args.add_painting_keywords_to_prompt,
         add_reference_frame_tag=args.add_reference_frame_tag,
@@ -241,6 +249,8 @@ if __name__ == "__main__":
     )
     if args.logger == "wandb":
         wandb_name = "wlp"
+        if args.reverse_frame_order:
+            wandb_name += "-rev"
         if args.lora_checkpoint is not None:
             wandb_name += "-resume"
         if args.prob_ref_frame_variation > 0:

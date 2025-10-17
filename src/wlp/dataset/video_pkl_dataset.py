@@ -34,6 +34,7 @@ class VideoFrameDataset(Dataset):
         height (int): Target height for resized frames.
         width (int): Target width for resized frames.
         split (str): Dataset split, either 'train' or 'test'.
+        reverse_frame_order (bool): In the dataset the frames are ordered such that the progress goes from empty canvas to finished painting, if this flag is set, reverses the order.
         pad_frames (bool): Whether to pad frames to maintain aspect ratio.
         return_pil_imgs (bool): If True, returns PIL images instead of NumPy arrays (not compatible with DataLoader).
         add_painting_keywords_to_prompt (bool): Whether to prepend art metadata to the prompt.
@@ -49,6 +50,7 @@ class VideoFrameDataset(Dataset):
         height=480,
         width=832,
         split: str = "train",
+        reverse_frame_order: bool = False,
         pad_frames: bool = False,
         return_pil_imgs: bool = False,  # If set to True returns the Pil images but can not be used in DataLoader!
         add_painting_keywords_to_prompt: bool = False,
@@ -62,6 +64,7 @@ class VideoFrameDataset(Dataset):
         self.max_num_frames = max_num_frames
         self.height = height
         self.width = width
+        self.reverse_frame_order = reverse_frame_order
         self.pad_frames = pad_frames
         self.return_pil_imgs = return_pil_imgs
         # Adds painting media/style keywords to prompt
@@ -255,6 +258,10 @@ class VideoFrameDataset(Dataset):
                 )
             else:
                 sampled_frame_indices = sample_block_indices(num_frames=num_frames, max_num_frames=self.max_num_frames)
+
+            if self.reverse_frame_order:
+                # Reverse the indices
+                sampled_frame_indices = sampled_frame_indices[::-1]
 
             frame_img_list: List[Any] = [self._prepare_frame(frame_data[idx]) for idx in sampled_frame_indices]
             frame_progress = [frame_progress[idx] for idx in sampled_frame_indices]

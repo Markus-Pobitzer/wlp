@@ -42,6 +42,12 @@ def wan_parser():
         help="Number of frames per video. Frames are sampled from the video prefix.",
     )
     parser.add_argument(
+        "--reverse_frame_order",
+        default=False,
+        action="store_true",
+        help="Whether to reverse the frame order in the dataset.",
+    )
+    parser.add_argument(
         "--seed",
         type=int,
         default=42,
@@ -80,6 +86,7 @@ if __name__ == "__main__":
         height=args.height,
         width=args.width,
         split=args.dataset_split,
+        reverse_frame_order=args.reverse_frame_order,
         return_pil_imgs=True,
         pad_frames=True,
         add_painting_keywords_to_prompt=True,
