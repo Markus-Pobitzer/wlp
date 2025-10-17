@@ -31,5 +31,5 @@ python src/wlp/cli/dataset_inference.py \
   --width 832 \
   --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
   --output_path "$OUT_PATH" \
-  --progress_steps_embedding "abl_1" \
+  --progress_steps_embedding "" \
   --lora_base_model "$LORA_CKPT"

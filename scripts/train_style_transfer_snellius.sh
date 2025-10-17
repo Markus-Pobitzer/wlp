@@ -47,12 +47,13 @@ torchrun --nproc_per_node=4 src/wlp/cli/train_wan_video_new.py \
   --remove_prefix_in_ckpt "pipe.dit." \
   --output_path "./models/train/Wan2.1-I2V-14B-480P_lora" \
   --lora_base_model "dit" \
-  --lora_target_modules "q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2" \
-  --lora_rank 64 \
+  --lora_target_modules "q,k,v,o,ffn.0,ffn.2" \
+  --lora_rank 128 \
   --use_gradient_checkpointing \
   --use_gradient_checkpointing_offload \
   --training_strategy "auto" \
-  --progress_steps_embedding "abl_1" \
+  --progress_steps_embedding "" \
+  --add_painting_keywords_to_prompt \
   --add_reference_frame_tag \
   --lora_checkpoint "$RESUME_CKPT" \
   --prob_ref_frame_variation "$REF_FRAME_VAR"
