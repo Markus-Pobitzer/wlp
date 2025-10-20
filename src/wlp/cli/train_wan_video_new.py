@@ -141,6 +141,12 @@ def wan_parser():
         help="The weight of the LoRA update matrices.",
     )
     parser.add_argument(
+        "--val_check_interval",
+        type=float,
+        default=0.25,
+        help="Interval to validate.",
+    )
+    parser.add_argument(
         "--progress_steps_embedding",
         type=str,
         default="",
@@ -290,7 +296,7 @@ if __name__ == "__main__":
         ],  # save checkpoints every_n_train_steps
         logger=logger,
         limit_val_batches=1,
-        val_check_interval=0.25,
+        val_check_interval=args.val_check_interval,
         num_sanity_val_steps=1,
     )
     print(f"Current trainer strategy: {type(trainer.strategy).__name__}")
