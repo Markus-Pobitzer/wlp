@@ -49,7 +49,7 @@ def wan_parser():
     parser.add_argument(
         "--data_file_keys", type=str, default="image,video", help="Data file keys in the metadata. Comma-separated."
     )
-    parser.add_argument("--model_paths", type=str, default=None, help="Paths to load models. In JSON format.")
+    parser.add_argument("--model_path", type=str, default=None, help="Path to load the WanDiT Model from.")
     parser.add_argument(
         "--model_id_with_origin_paths",
         type=str,
@@ -235,7 +235,7 @@ if __name__ == "__main__":
     )
 
     model = WanTrainingModule(
-        model_paths=args.model_paths,
+        model_paths=args.model_path,
         model_id_with_origin_paths=args.model_id_with_origin_paths,
         trainable_models=args.trainable_models,
         lora_base_model=args.lora_base_model,

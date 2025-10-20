@@ -41,7 +41,7 @@ torchrun --nproc_per_node=1 src/wlp/cli/train_wan_video_new.py \
   --dataset_base_path "$DATASET_PATH" \
   --height 480 \
   --width 832 \
-  --num_frames 1 \
+  --num_frames 81 \
   --reverse_frame_order \
   --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
   --learning_rate 1e-4 \
@@ -60,3 +60,16 @@ torchrun --nproc_per_node=1 src/wlp/cli/train_wan_video_new.py \
   --add_reference_frame_tag \
   --lora_checkpoint "$RESUME_CKPT" \
   --prob_ref_frame_variation "$REF_FRAME_VAR"
+
+# Default Cross attention
+#   --lora_target_modules "q,k,v,o,ffn.0,ffn.2" \
+# Cross attention and image only LoRA:
+#   --lora_target_modules "cross_attn.q,cross_attn.k,cross_attn.v,cross_attn.o,cross_attn.k_img,cross_attn.v_img,img_emb.proj.1,img_emb.proj.3"
+
+# Original model
+# --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
+# --lora_checkpoint "$RESUME_CKPT" \
+
+# Starting from fused WAN Model
+# --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
+# --model_path "$RESUME_CKPT" \
