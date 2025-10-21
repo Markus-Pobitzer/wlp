@@ -14,6 +14,7 @@ def sample_randomly_by_bins(
     - Last bin -> always take num_frames-1
     - Middle bins -> pick one random index from each bin
 
+    If max_num_frames is <= 1, returns [num_frames - 1].
 
     Args:
         num_frames: total number of frames (>= 0).
@@ -23,8 +24,10 @@ def sample_randomly_by_bins(
         A sorted list of indices (unique, length <= max_num_frames).
     """
     if num_frames <= max_num_frames:
-        # Enough capacity: return all indices in order
         return list(range(num_frames))
+
+    if max_num_frames <= 1:
+        return [num_frames - 1]
 
     indices: List[int] = []
     for i in range(max_num_frames):
@@ -46,9 +49,11 @@ def sample_randomly_by_bins(
     return indices
 
 
-def sample_evenly_spaced_indices(num_frames, max_num_frames):
+def sample_evenly_spaced_indices(num_frames: int, max_num_frames: int) -> List[int]:
     """
     Sample up to `max_num_frames` evenly spaced indices from [0, num_frames - 1].
+
+    If max_num_frames is <= 1, returns [num_frames - 1].
 
     Args:
         num_frames (int): Total number of frames available.
@@ -59,12 +64,16 @@ def sample_evenly_spaced_indices(num_frames, max_num_frames):
     """
     if num_frames <= max_num_frames:
         return list(range(num_frames))
+
+    if max_num_frames <= 1:
+        return [num_frames - 1]
+
     last = num_frames - 1
     slots = max_num_frames - 1
     return [(i * last) // slots for i in range(max_num_frames)]
 
 
-def sample_block_indices(num_frames, max_num_frames):
+def sample_block_indices(num_frames: int, max_num_frames: int) -> List[int]:
     """
     Returns a contiguous block of indices to sample `max_num_frames` from `num_frames`.
 

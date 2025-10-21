@@ -49,7 +49,7 @@ def wan_parser():
     parser.add_argument(
         "--data_file_keys", type=str, default="image,video", help="Data file keys in the metadata. Comma-separated."
     )
-    parser.add_argument("--model_paths", type=str, default=None, help="Paths to load models. In JSON format.")
+    parser.add_argument("--model_path", type=str, default=None, help="Path to load the WanDiT Model from.")
     parser.add_argument(
         "--model_id_with_origin_paths",
         type=str,
@@ -141,6 +141,12 @@ def wan_parser():
         help="The weight of the LoRA update matrices.",
     )
     parser.add_argument(
+        "--val_check_interval",
+        type=float,
+        default=0.25,
+        help="Interval to validate.",
+    )
+    parser.add_argument(
         "--progress_steps_embedding",
         type=str,
         default="",
@@ -158,6 +164,12 @@ def wan_parser():
         default=False,
         action="store_true",
         help="Whether to add the tags (descriptions) to the training prompt.",
+    )
+    parser.add_argument(
+        "--mask_loss",
+        default=False,
+        action="store_true",
+        help="If set applies the FlowMatching loss only on the first generated frame.",
     )
     parser.add_argument(
         "--prob_ref_frame_variation",
@@ -223,7 +235,7 @@ if __name__ == "__main__":
     )
 
     model = WanTrainingModule(
-        model_paths=args.model_paths,
+        model_paths=args.model_path,
         model_id_with_origin_paths=args.model_id_with_origin_paths,
         trainable_models=args.trainable_models,
         lora_base_model=args.lora_base_model,
@@ -239,6 +251,7 @@ if __name__ == "__main__":
         weight_decay=args.weight_decay,
         output_dir=args.output_path,
         remove_prefix_in_ckpt=args.remove_prefix_in_ckpt,
+        mask_loss=args.mask_loss,
         progress_steps_embedding=args.progress_steps_embedding,
         # Everytime we train from scratch thos parameters get instanciated with different values
         # By saving them explicitly to disk and loading them like this, we can enforce that
@@ -283,7 +296,7 @@ if __name__ == "__main__":
         ],  # save checkpoints every_n_train_steps
         logger=logger,
         limit_val_batches=1,
-        val_check_interval=0.25,
+        val_check_interval=args.val_check_interval,
         num_sanity_val_steps=1,
     )
     print(f"Current trainer strategy: {type(trainer.strategy).__name__}")

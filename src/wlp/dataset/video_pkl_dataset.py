@@ -243,21 +243,19 @@ class VideoFrameDataset(Dataset):
                 frame_progress: List[float] = pickle.load(f)
             num_frames = len(frame_data)
 
-            # Ensures frames are a multiple of 4 + 1
-            if num_frames < self.max_num_frames:
-                while num_frames % 4 != 1:
-                    num_frames -= 1
+            # Ensures sampled frames are a multiple of 4 + 1
+            max_num_frames = min(num_frames, self.max_num_frames)
+            while max_num_frames % 4 != 1:
+                max_num_frames -= 1
 
             if self.frame_sampling_stategy == "sample_randomly_by_bins":
-                sampled_frame_indices = sample_randomly_by_bins(
-                    num_frames=num_frames, max_num_frames=self.max_num_frames
-                )
+                sampled_frame_indices = sample_randomly_by_bins(num_frames=num_frames, max_num_frames=max_num_frames)
             elif self.frame_sampling_stategy == "sample_evenly_spaced_indices":
                 sampled_frame_indices = sample_evenly_spaced_indices(
-                    num_frames=num_frames, max_num_frames=self.max_num_frames
+                    num_frames=num_frames, max_num_frames=max_num_frames
                 )
             else:
-                sampled_frame_indices = sample_block_indices(num_frames=num_frames, max_num_frames=self.max_num_frames)
+                sampled_frame_indices = sample_block_indices(num_frames=num_frames, max_num_frames=max_num_frames)
 
             if self.reverse_frame_order:
                 # Reverse the indices

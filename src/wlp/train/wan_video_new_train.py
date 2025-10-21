@@ -1,4 +1,3 @@
-import json
 import os
 from typing import Optional
 
@@ -22,11 +21,11 @@ os.environ["TOKENIZERS_PARALLELISM"] = "false"
 class WanTrainingModule(pl.LightningModule):
     def __init__(
         self,
-        model_paths=None,
+        model_paths: Optional[str] = None,
         model_id_with_origin_paths=None,
         trainable_models=None,
         lora_base_model=None,
-        lora_target_modules="q,k,v,o,ffn.0,ffn.2,add_embedding.linear_1,add_embedding.linear_2",
+        lora_target_modules="q,k,v,o,ffn.0,ffn.2",
         lora_rank=32,
         lora_checkpoint=None,
         use_gradient_checkpointing=True,
@@ -38,6 +37,7 @@ class WanTrainingModule(pl.LightningModule):
         weight_decay=0,
         output_dir: Optional[str] = None,
         remove_prefix_in_ckpt: str = "pipe.dit.",
+        mask_loss: bool = False,  # If set applies the FlowMatching loss only on the first frame
         progress_steps_embedding: str = "",
         progress_step_params_path: Optional[str] = None,
     ):
@@ -47,12 +47,17 @@ class WanTrainingModule(pl.LightningModule):
         self.output_dir = output_dir
         self.eval_numb = 0
         self.remove_prefix_in_ckpt = remove_prefix_in_ckpt
+        self.mask_loss = mask_loss
         self.progress_steps_embedding = progress_steps_embedding
         # Load models
         model_configs = []
         if model_paths is not None:
-            model_paths = json.loads(model_paths)
-            model_configs += [ModelConfig(path=path) for path in model_paths]
+            # model_paths = json.loads(model_paths)
+            # model_configs += [ModelConfig(path=path) for path in model_paths]
+            path_list = [
+                os.path.join(model_paths, f"diffusion_pytorch_model-0000{i}-of-00007.safetensors") for i in range(1, 8)
+            ]
+            model_configs.append(ModelConfig(path=path_list))
         if model_id_with_origin_paths is not None:
             model_id_with_origin_paths = model_id_with_origin_paths.split(",")
             model_configs += [
@@ -165,6 +170,7 @@ class WanTrainingModule(pl.LightningModule):
             "num_frames": len(data["video"]),
             "input_image": data["reference_image"],
             "progress_steps": data["progress_steps"],
+            "mask_loss": self.mask_loss,
             # Please do not modify the following parameters
             # unless you clearly know what this will cause.
             "cfg_scale": 1,
