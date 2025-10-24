@@ -39,6 +39,12 @@ def wan_parser():
         help="Number of frames per video. Frames are sampled from the video prefix.",
     )
     parser.add_argument(
+        "--reverse_frame_order",
+        default=False,
+        action="store_true",
+        help="Whether to reverse the frame order in the dataset.",
+    )
+    parser.add_argument(
         "--seed",
         type=int,
         default=42,
@@ -109,6 +115,8 @@ if __name__ == "__main__":
     img_list = [pil_resize(image=img, target_size=(args.width, args.height), pad_input=True) for img in img_list]
     print(f"Found {len(img_list)} images in {args.img_folder}")
     progress_steps_list = np.linspace(0, 1, num=args.num_frames, dtype=np.float32).tolist()
+    if args.reverse_frame_order:
+        progress_steps_list = progress_steps_list[::-1]
     for img, filename in tqdm(zip(img_list, filename_list), desc="Generating Videos"):
         print(f"Working on {filename}")
         input_image = img
@@ -125,5 +133,8 @@ if __name__ == "__main__":
                 progress_steps=progress_steps_list,
                 seed=args.seed,
             )
+            if args.reverse_frame_order:
+                progress_steps_list = progress_steps_list[::-1]
+                video = video[::-1]
             video_dir = str(out_dir / f"{prompt}.mp4")
             save_video(video, save_path=video_dir, fps=3, quality=5)

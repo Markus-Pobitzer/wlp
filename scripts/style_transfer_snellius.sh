@@ -27,6 +27,7 @@ source .venv/bin/activate
 
 python src/wlp/cli/style_transfer_inference.py \
   --img_folder "$IMG_FOLDER" \
+  --reverse_frame_order \
   --model_id_with_origin_paths "Wan-AI/Wan2.1-I2V-14B-480P:diffusion_pytorch_model*.safetensors,Wan-AI/Wan2.1-I2V-14B-480P:models_t5_umt5-xxl-enc-bf16.pth,Wan-AI/Wan2.1-I2V-14B-480P:Wan2.1_VAE.pth,Wan-AI/Wan2.1-I2V-14B-480P:models_clip_open-clip-xlm-roberta-large-vit-huge-14.pth" \
   --lora_base_model "$LORA_CKPT" \
   --output_path "$OUT_PATH" \

@@ -139,6 +139,10 @@ if __name__ == "__main__":
         progress_steps = item["progress_steps"]
         progress_steps_list = [float(ps.item()) for ps in progress_steps]
         video = pipe(prompt=prompt, input_image=input_image, cfg_scale=1.0, progress_steps=progress_steps_list)
+        if args.reverse_frame_order:
+            # Save it in ascending progress step order
+            progress_steps_list = progress_steps_list[::-1]
+            video = video[::-1]
         video_dir = Path(item["video_dir"])
         source = video_dir.parts[-2]
         video_url = video_dir.parts[-1]
