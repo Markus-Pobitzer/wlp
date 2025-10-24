@@ -95,7 +95,7 @@ if __name__ == "__main__":
         reverse_frame_order=args.reverse_frame_order,
         return_pil_imgs=True,
         pad_frames=True,
-        add_painting_keywords_to_prompt=True,
+        add_painting_keywords_to_prompt=args.add_painting_keywords_to_prompt,
         add_reference_frame_tag=args.add_reference_frame_tag,
         frame_sampling_stategy="sample_evenly_spaced_indices",  # If we have more than 81 Frames sample
     )
