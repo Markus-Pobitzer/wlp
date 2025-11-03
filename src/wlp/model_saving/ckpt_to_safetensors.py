@@ -4,7 +4,61 @@ import torch
 from safetensors.torch import save_file
 
 
-def convert_ckpt_to_safetensors(ckpt_path: str, safetensors_path: str) -> None:
+def rename_lora_keys(state_dict: Dict[str, torch.Tensor]) -> Dict[str, torch.Tensor]:
+    """
+    Renames keys from a common LoRA format to match the WanTransformer3DModel structure.
+
+    This function adds the 'transformer.' prefix and maps attention/FFN
+    layer names.
+
+    Args:
+        state_dict (Dict[str, torch.Tensor]): The original state dictionary
+                                              from the .ckpt file.
+
+    Returns:
+        Dict[str, torch.Tensor]: A new state dictionary with corrected keys.
+    """
+    print("Renaming LoRA keys to match HuggingFace format ...")
+    new_state_dict: Dict[str, torch.Tensor] = {}
+    total_renamed = 0
+
+    for key, value in state_dict.items():
+        # Start with the original key
+        new_key = key
+
+        # 1. Map attention layer names (self_attn -> attn1, cross_attn -> attn2)
+        new_key = new_key.replace("self_attn.q", "attn1.to_q")
+        new_key = new_key.replace("self_attn.k", "attn1.to_k")
+        new_key = new_key.replace("self_attn.v", "attn1.to_v")
+        new_key = new_key.replace("self_attn.o", "attn1.to_out.0")
+        new_key = new_key.replace("cross_attn.q", "attn2.to_q")
+        new_key = new_key.replace("cross_attn.k", "attn2.to_k")
+        new_key = new_key.replace("cross_attn.v", "attn2.to_v")
+        new_key = new_key.replace("cross_attn.o", "attn2.to_out.0")
+
+        # 2. Map FFN layer names (ffn.0 -> ffn.net.0.proj, ffn.2 -> ffn.net.2)
+        # We add dots to be more specific and avoid replacing 'ffn.10' by mistake.
+        new_key = new_key.replace("ffn.0.", "ffn.net.0.proj.")
+        new_key = new_key.replace("ffn.2.", "ffn.net.2.")
+
+        # 3. Add the 'transformer.' prefix
+        if new_key.startswith("blocks."):
+            new_key = "transformer." + new_key
+
+        # 4. default
+        new_key = new_key.replace(".default", "")
+
+        if new_key != key:
+            total_renamed += 1
+            # print(f"  {key} -> {new_key}") # Uncomment for debugging
+
+        new_state_dict[new_key] = value
+
+    print(f"Renamed {total_renamed} keys to match WanTransformer3DModel structure.")
+    return new_state_dict
+
+
+def convert_ckpt_to_safetensors(ckpt_path: str, safetensors_path: str, lora_foramt: str = "HuggingFace") -> None:
     """
     Loads a .ckpt (PyTorch checkpoint) file and saves its state dictionary
     as a .safetensors file.
@@ -16,6 +70,7 @@ def convert_ckpt_to_safetensors(ckpt_path: str, safetensors_path: str) -> None:
         ckpt_path (str): The file path to the input .ckpt file.
         safetensors_path (str): The file path to save the output
                                 .safetensors file.
+        lora_foramt (str): If it is HuggingFace, convert to HuggingFace format.
     """
     try:
         # Load the checkpoint file.
@@ -35,6 +90,9 @@ def convert_ckpt_to_safetensors(ckpt_path: str, safetensors_path: str) -> None:
         else:
             state_dict = checkpoint
             print("No 'state_dict' key found, using the root object.")
+
+        if lora_foramt == "HuggingFace":
+            state_dict = rename_lora_keys(state_dict)
 
         # Save the state dictionary as a .safetensors file
         print(f"Saving to .safetensors format at: {safetensors_path}")
