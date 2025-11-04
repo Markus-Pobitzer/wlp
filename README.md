@@ -28,7 +28,7 @@ If you want to test it out in a Jupyter Notebook you can run following command:
 uv run --with jupyter jupyter lab --ip 0.0.0.0
 ```
 
-Following code loads the pipeline from Hugging Face and generates a (reverse) painting process for a reference image:
+Following code loads the pipeline from Hugging Face and generates a painting process for a reference image:
 
 ```.py
 import torch
@@ -93,6 +93,40 @@ output = pipe(
     guidance_scale=1.0,
 ).frames[0]
 # To original image size
-output = [undo_pil_resize(img, og_size) for img in output]
+output = [undo_pil_resize(img, og_size) for img in output][::-1]
 # Save video
 export_to_video(output, "output.mp4", fps=3)
+```
+
+### Art Media Transfer
+To transfer from one art media to the other use following LoRA:
+
+```.py
+lora_path = hf_hub_download(repo_id="Markus-Pobitzer/wlp-lora", filename="g9geeyct/epoch=7-step=1376.safetensors", revision="g9geeyct")
+```
+
+Make sure that you also change the prompt accordingly. The supported art medias are:
+- acrylic
+- colored pencils
+- loomis
+- pencil
+- oil
+
+The prompt has following format:
+```.py
+art_media = "..."
+painting_desc = "..."
+prompt = f"<{art_media}> Painting process step by step. {painting_desc}"
+```
+
+For acrylic, colored pencils and oil the prompt can contain color descriptions, i.e.
+```
+prompt = f"<acrylic> Painting process step by step. The image depicts a serene landscape with a small brown and green island in the center of a body of water, surrounded by green trees and a few boats. The sky is blue with scattered clouds, and there are birds flying in the background."
+```
+
+For the loomis and pencil art media we left the color information out during fine tuning, i.e.
+```
+prompt = f"<pencil> Painting process step by step. The image depicts a serene landscape with a small island in the center of a body of water, surrounded by trees and a few boats. There are scattered clouds, and birds flying in the background."
+```
+
+Note that the loomis method only works on portrait photos/paintings and otherwise seems to fall back to normal pencil sketeches.
