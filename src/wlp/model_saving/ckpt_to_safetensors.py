@@ -1,3 +1,4 @@
+import argparse
 from typing import Any, Dict
 
 import torch
@@ -103,3 +104,24 @@ def convert_ckpt_to_safetensors(ckpt_path: str, safetensors_path: str, lora_fora
         print(f"Error: The file was not found at {ckpt_path}")
     except Exception as e:
         print(f"An error occurred: {e}")
+
+
+def main():
+    """
+    Main function to parse command-line arguments and run the conversion.
+    """
+    parser = argparse.ArgumentParser(description="Convert a PyTorch .ckpt file to .safetensors format.")
+    parser.add_argument("ckpt_path", type=str, help="The file path to the input .ckpt file.")
+    parser.add_argument("safetensors_path", type=str, help="The file path to save the output .safetensors file.")
+    parser.add_argument(
+        "--lora_format",
+        type=str,
+        default="HuggingFace",
+        help="The LoRA format to use (e.g., 'HuggingFace'). Default: 'HuggingFace'.",
+    )
+    args = parser.parse_args()
+    convert_ckpt_to_safetensors(args.ckpt_path, args.safetensors_path, args.lora_format)
+
+
+if __name__ == "__main__":
+    main()
