@@ -12,13 +12,14 @@
 #SBATCH -e slurm_log/slurm-%j.err
 
 # Check if both parameters are provided
-if [ -z "$1" ] || [ -z "$2" ]; then
-  echo "Usage: $0 <LORA_CKPT> <OUT_PATH>"
+if [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ]; then
+  echo "Usage: $0 <LORA_CKPT> <DATASET_PATH> <OUT_PATH>"
   exit 1
 fi
 
 LORA_CKPT="$1"
-OUT_PATH="$2"
+DATASET_PATH="$2"
+OUT_PATH="$3"
 
 source .venv/bin/activate
 
@@ -26,7 +27,7 @@ source .venv/bin/activate
 # huggingface-cli download Wan-AI/Wan2.1-I2V-14B-480P --local-dir ./models/Wan-AI/Wan2.1-I2V-14B-480P
 
 python src/wlp/cli/dataset_inference.py \
-  --dataset_base_path /home/tlong/mpobitzer/dataset/video_as_pkl_combined \
+  --dataset_base_path "$DATASET_PATH" \
   --height 480 \
   --width 832 \
   --reverse_frame_order \
