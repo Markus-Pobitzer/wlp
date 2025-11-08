@@ -111,10 +111,7 @@ if __name__ == "__main__":
     # Save metadata
     metadata = {"git_hash": get_git_hash(), "arguments": vars(args)}
     output_path = Path(args.output_path)
-    output_path = output_path / args.dataset_split
     output_path.mkdir(exist_ok=True, parents=True)
-    with open(str(output_path / "metadata.json"), "w", encoding="utf-8") as f:
-        json.dump(metadata, f, indent=2)
 
     # RNG resetting
     random.seed(args.seed)
@@ -139,8 +136,11 @@ if __name__ == "__main__":
             video_dir = Path(item["video_dir"])
             source = video_dir.parts[-2]
             video_url = video_dir.parts[-1]
-            out_dir = output_path / art_media / source / video_url
+            out_dir = output_path / art_media / args.dataset_split / source / video_url
             out_dir.mkdir(exist_ok=True, parents=True)
+
+            with open(str(output_path / art_media / args.dataset_split / "metadata.json"), "w", encoding="utf-8") as f:
+                json.dump(metadata, f, indent=2)
 
             # Since the input frames got resized and padded we want to undo this transfer in the ouptut
             reference_frame_path = Path(item["video_dir"]) / "reference_frame.png"
