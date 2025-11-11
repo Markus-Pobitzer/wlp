@@ -4,7 +4,6 @@ import argparse
 import json
 import pickle
 import random
-import re
 from io import BytesIO
 from pathlib import Path
 
@@ -120,11 +119,20 @@ if __name__ == "__main__":
     torch.cuda.manual_seed(args.seed)
     torch.cuda.manual_seed_all(args.seed)
 
-    for art_media in ["acrylic", "loomis", "oil", "pencil"]:
+    for art_media in ["acrylic", "loomis", "oil", "pencil", "colored pencils"]:
+        print()
+        print(art_media)
         for item in tqdm(val_dataset, desc=f"Generating Videos for {art_media}"):
-            prompt = item["prompt"]
-            # Replace the art_media with the one we want to have
-            prompt = re.sub(r"<[^>]*>", f"<{art_media}>", prompt, count=1)
+            # Just to get the prompt
+            # prompt = item["prompt"]
+
+            video_dir = Path(item["video_dir"])
+            prompt = f"<{art_media}> " + val_dataset.debug_caption
+            for tag in val_dataset._get_all_tags(video_dir=video_dir):
+                if art_media in tag:
+                    prompt += " " + tag.replace(art_media, "")
+            print(prompt)
+
             input_image = item["reference_image"]
             progress_steps = item["progress_steps"]
             progress_steps_list = [float(ps.item()) for ps in progress_steps]
@@ -133,7 +141,7 @@ if __name__ == "__main__":
                 # Save it in ascending progress step order
                 progress_steps_list = progress_steps_list[::-1]
                 video = video[::-1]
-            video_dir = Path(item["video_dir"])
+
             source = video_dir.parts[-2]
             video_url = video_dir.parts[-1]
             out_dir = output_path / art_media / args.dataset_split / source / video_url

@@ -153,6 +153,26 @@ class VideoFrameDataset(Dataset):
 
         return prompt
 
+    def _get_all_tags(self, video_dir: Path) -> List[str]:
+        """
+        Constructs a prompt string for the video, optionally including art metadata.
+
+        Args:
+            video_dir (Path): Path to the video directory.
+
+        Returns:
+            List[str]: The lst of tags.
+        """
+        ref_frame_tag_path = video_dir / "reference_frame_tags.pkl"
+        tag_list: List[str] = []
+        try:
+            with open(ref_frame_tag_path, "rb") as f:
+                tag_list = pickle.load(f)
+        except Exception as e:
+            logger.info(f"Was not able to load reference_frame_tags from {str(ref_frame_tag_path)}: {e}")
+
+        return tag_list
+
     def _load_ref_frame(self, video_dir: Path, frame_data: List[bytes]) -> Image.Image:
         """
         Loads the reference frame for a video. If variation is enabled, may load a random variation.
