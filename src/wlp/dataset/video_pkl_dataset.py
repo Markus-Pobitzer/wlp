@@ -204,6 +204,9 @@ class VideoFrameDataset(Dataset):
         if reference_frame is None:
             reference_frame = Image.open(BytesIO(frame_data[-1]))
 
+        # Make sure image is RGB
+        reference_frame = reference_frame.convert("RGB")
+
         if self.pad_frames:
             reference_frame = pil_resize(image=reference_frame, target_size=(self.width, self.height), pad_input=True)
         else:
@@ -224,6 +227,10 @@ class VideoFrameDataset(Dataset):
             Image.Image: The processed PIL image.
         """
         img = Image.open(BytesIO(frame))
+
+        # Make sure image is RGB
+        img = img.convert("RGB")
+
         # We always keep the aspect ratio of the image
         if self.pad_frames:
             img = pil_resize(image=img, target_size=(self.width, self.height), pad_input=True)
