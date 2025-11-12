@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH -J inference
-#SBATCH -t 24:00:00
+#SBATCH -t 10:00:00
 #SBATCH -N 1
 #SBATCH -n 1
 #SBATCH --partition=gpu_h100
