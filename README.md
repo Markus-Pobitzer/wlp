@@ -1,51 +1,109 @@
-# Loomis PAInter: Reconstructing the painting process
+# Loomis Painter: Reconstructing the painting process
 
-Wan Learns Painting, code for fine tuning WAN 2.1 and inference.
+<p align="center">
+  <a href='https://arxiv.org/abs/1234.5678'>
+    <img src='https://img.shields.io/badge/Arxiv-Pdf-A42C25?style=flat&logo=arXiv&logoColor=white'></a>
+  <a href='https://markus-pobitzer.github.io/lplp'>
+    <img src='https://img.shields.io/badge/Project-Page-green?style=flat&logo=Google%20chrome&logoColor=white'></a>
+  <a href='https://huggingface.co/Markus-Pobitzer/wlp-lora'>
+    <img src='https://img.shields.io/badge/Model-checkpoint-blue?logo=huggingface&logoColor=white'></a>
+</p>
 
-## Installation
-This project uses uv to manage dependencies, please use following guide to install it: https://docs.astral.sh/uv/getting-started/installation/
 
-### Create the Environment & Install Packages
-Navigate to this project's root folder (where this README.md file is) in your terminal and run:
-```.sh
-uv sync
-```
-What does this do? This one command:
-    1. Checks for a pyproject.toml or requirements.lock file.
-    2. Creates a local virtual environment in a new folder named .venv.
-    3. Installs all the required project packages into it.
+This is a research project. In this repo the code for fine tuning WAN 2.1 can be found. WAN Learns Painting (wlp).
 
-### Activate the Virtual Environment
-```.sh
-source .venv/bin/activate
-```
+<p align="center">
+    <figure style="display:inline-block; text-align:center; margin:10px;">
+        <img src="assets/base.gif" width=380 />
+        <figcaption>Generated Video</figcaption>
+    </figure>
+    <figure style="display:inline-block; text-align:center; margin:10px;">
+        <img src="assets/reference_image.png" width=380 title="Payne Lake by Edgar Alwin Payne. Source: Wikimedia."/>
+        <figcaption>Input</figcaption>
+    </figure>
+</p>
 
-## Inference
-This code shows how the painting process can be generated from a reference frame.
+## Hugging Face Inference
+The easiest way to get started is by using Hugging Face and following [checkpoint](https://huggingface.co/Markus-Pobitzer/wlp-lora).
 
-If you want to test it out in a Jupyter Notebook you can run following command:
-```.sh
-uv run --with jupyter jupyter lab --ip 0.0.0.0
-```
 
-Following code loads the pipeline from Hugging Face and generates a painting process for a reference image:
+<details>
+<summary>Code for inference with Hugging Face</summary>
 
-```.py
+
+```python
 import torch
 from diffusers import AutoencoderKLWan, WanImageToVideoPipeline
 from diffusers.utils import export_to_video, load_image
 from transformers import CLIPVisionModel
 from huggingface_hub import hf_hub_download
 from typing import List, Tuple, Union
+from PIL import Image, ImageOps
 
-from wlp.utils.images import pil_resize, undo_pil_resize
 
+def pil_resize(
+    image: Image.Image,
+    target_size: Tuple[int, int],
+    pad_input: bool = False,
+    padding_color: Union[str, int, Tuple[int, ...]] = "white",
+) -> Image.Image:
+    """Resizing it to the target size.
+
+    Args:
+        image: Input image to be processed.
+        target_size: Target size (width, height).
+        pad_input: If set resizes the image while keeping the aspect ratio and pads the unfilled part.
+        padding_color: The color for the padded pixels.
+
+    Returns:
+        The resized image
+    """
+    if pad_input:
+        # Resize image, keep aspect ratio
+        image = ImageOps.contain(image, size=target_size)
+        # Pad while keeping image in center
+        image = ImageOps.pad(image, size=target_size, color=padding_color)
+    else:
+        image = image.resize(target_size)
+    return image
+
+
+def undo_pil_resize(
+    image: Image.Image,
+    target_size: Tuple[int, int],
+) -> Image.Image:
+    """Undo the resizing and padding of the input image to the a new image with size target_size.
+
+    Args:
+        image: Input image to be processed.
+        target_size: Target size (width, height).
+
+    Returns:
+        The resized image
+    """
+    tmp_img = Image.new(mode="RGB", size=target_size)
+    # Get the resized image size
+    tmp_img = ImageOps.contain(tmp_img, size=image.size)
+
+    # Undo padding by center cropping
+    width, height = image.size
+    tmp_width, tmp_height = tmp_img.size
+
+    left = int(round((width - tmp_width) / 2.0))
+    top = int(round((height - tmp_height) / 2.0))
+    right = left + tmp_width
+    bottom = top + tmp_height
+    cropped = image.crop((left, top, right, bottom))
+
+    # Undo resizing
+    ret = cropped.resize(target_size)
+    return ret
 
 # Set to True if you have a GPU with less than 80GB VRAM --> Very slow inference!
 enable_sequential_cpu_offload = True
 
 # Download the LoRA file
-lora_path = hf_hub_download(repo_id="Markus-Pobitzer/wlp-lora", filename="iwfe9hj8/epoch=13-step=2408.safetensors", revision="iwfe9hj8")
+lora_path = hf_hub_download(repo_id="Markus-Pobitzer/wlp-lora", filename="base.safetensors")
 print(f"LoRA path: {lora_path}")
 
 # Loads the pipeline
@@ -80,8 +138,6 @@ width = 832
 # Resize and pad
 ref_image = pil_resize(image, target_size=(width, height), pad_input=True)
 prompt = "Painting process step by step."
-# Uncomment when using a Notebook
-# display(ref_image)
 
 output = pipe(
     image=ref_image,
@@ -97,12 +153,13 @@ output = [undo_pil_resize(img, og_size) for img in output][::-1]
 # Save video
 export_to_video(output, "output.mp4", fps=3)
 ```
+</details>
 
 ### Art Media Transfer
 To transfer from one art media to the other use following LoRA:
 
-```.py
-lora_path = hf_hub_download(repo_id="Markus-Pobitzer/wlp-lora", filename="g9geeyct/epoch=7-step=1376.safetensors", revision="g9geeyct")
+```python
+lora_path = hf_hub_download(repo_id="Markus-Pobitzer/wlp-lora", filename="art_media_transfer.safetensors")
 ```
 
 Make sure that you also change the prompt accordingly. The supported art medias are:
@@ -113,7 +170,7 @@ Make sure that you also change the prompt accordingly. The supported art medias 
 - oil
 
 The prompt has following format:
-```.py
+```python
 art_media = "..."
 painting_desc = "..."
 prompt = f"<{art_media}> Painting process step by step. {painting_desc}"
@@ -129,4 +186,48 @@ For the loomis and pencil art media we left the color information out during fin
 prompt = f"<pencil> Painting process step by step. The image depicts a serene landscape with a small island in the center of a body of water, surrounded by trees and a few boats. There are scattered clouds, and birds flying in the background."
 ```
 
-Note that the loomis method only works on portrait photos/paintings and otherwise seems to fall back to normal pencil sketeches.
+Note that the loomis method only works on portrait photos/paintings and otherwise seems to fall back to an other art media.
+
+## Installation
+Until the Loomis Painter paper is accepted by a conference, we cannot release the full code required to reproduce the dataset and results. However, all the code necessary to fine-tune the WAN 2.1 model is available in this repository.
+
+This project uses uv to manage dependencies, please use following guide to install it: https://docs.astral.sh/uv/getting-started/installation/
+
+### Create the Environment & Install Packages
+Navigate to this project's root folder (where this README.md file is) in your terminal and run:
+```bash
+uv sync
+```
+
+### Activate the Virtual Environment
+```bash
+source .venv/bin/activate
+```
+
+## Dataset
+The code for constructing the dataset is not included in this repository, and the dataset itself will not be publicly available. However, the dataset loader is provided and can be found at [src/wlp/dataset/video_pkl_dataset.py](src/wlp/dataset/video_pkl_dataset.py).
+
+If interested in the training data, feel free to reach out via E-Mail.
+
+## Fine Tuning
+We used the script in [scripts/train_snellius.sh](scripts/train_snellius.sh) to fine tune the WAN 2.1 model on a SLURM cluster. For fine tuning the base model we used 4 H100 GPUs for 24 hours, that corresponds to 14 epochs when using a dataset with 690 training videos. The model also shows good results when fine tuning for only 7 epochs.
+
+## Citation
+
+If you use this work, please cite:
+
+```bibtex
+@inproceedings{pobitzer2025loomis,
+  title     = {Loomis Painter: Reconstructing the painting process},
+  author    = {Pobitzer, Markus and Others},
+  year      = {2025}
+}
+```
+
+## Acknowledgments
+We would like to thank the following projects and teams for their contributions and inspiration:
+- [WAN 2.1](https://github.com/Wan-Video/Wan2.1) for their Video generation model
+- [DiffSynth-Studio](https://github.com/modelscope/DiffSynth-Studio) without their code training WAN would have been harder
+- Huggingface
+- [PaintsUndo](https://github.com/modelscope/DiffSynth-Studio) for the inspiration
+- [UniAnimate-DiT](https://github.com/ali-vilab/UniAnimate-DiT) for some code on how to fine tune WAN 2.1
