@@ -20,7 +20,7 @@ This is a research project. In this repo the code for fine tuning WAN 2.1 can be
       <sub>Generated Video</sub>
     </td>
     <td align="center">
-      <img src="assets/reference_image.png" width="380" alt="Input" title="Payne Lake by Edgar Alwin Payne. Source: Wikimedia." />
+      <img src="assets/reference_image.png" width="380" alt="Input" title="Haystacks by Claude Monet. Source: Wikiart." />
       <br />
       <sub>Input</sub>
     </td>
