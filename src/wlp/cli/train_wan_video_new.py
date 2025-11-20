@@ -253,7 +253,7 @@ if __name__ == "__main__":
         remove_prefix_in_ckpt=args.remove_prefix_in_ckpt,
         mask_loss=args.mask_loss,
         progress_steps_embedding=args.progress_steps_embedding,
-        # Everytime we train from scratch thos parameters get instanciated with different values
+        # Everytime we train from scratch those parameters get instanciated with different values
         # By saving them explicitly to disk and loading them like this, we can enforce that
         # they stay the same. From my understanding, DDP startegy initializes the model on Rank 0
         # and broadcasts the weights to the other models meaning the newly initialized weights are
