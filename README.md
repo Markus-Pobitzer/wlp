@@ -12,16 +12,20 @@
 
 This is a research project. In this repo the code for fine tuning WAN 2.1 can be found. WAN Learns Painting (wlp).
 
-<p align="center">
-    <figure style="display:inline-block; text-align:center; margin:10px;">
-        <img src="assets/base.gif" width=380 />
-        <figcaption>Generated Video</figcaption>
-    </figure>
-    <figure style="display:inline-block; text-align:center; margin:10px;">
-        <img src="assets/reference_image.png" width=380 title="Payne Lake by Edgar Alwin Payne. Source: Wikimedia."/>
-        <figcaption>Input</figcaption>
-    </figure>
-</p>
+<table>
+  <tr>
+    <td align="center">
+      <img src="assets/base.gif" width="380" alt="Generated Video" />
+      <br />
+      <sub>Generated Video</sub>
+    </td>
+    <td align="center">
+      <img src="assets/reference_image.png" width="380" alt="Input" title="Payne Lake by Edgar Alwin Payne. Source: Wikimedia." />
+      <br />
+      <sub>Input</sub>
+    </td>
+  </tr>
+</table>
 
 ## Hugging Face Inference
 The easiest way to get started is by using Hugging Face and following [checkpoint](https://huggingface.co/Markus-Pobitzer/wlp-lora).
