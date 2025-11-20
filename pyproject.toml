@@ -19,6 +19,7 @@ dependencies = [
     "peft>=0.17.1",
     "wandb>=0.21.3",
 ]
+# diffsynth==1.1.7
 
 [build-system]
 build-backend = 'setuptools.build_meta'
