@@ -11,15 +11,12 @@
 #SBATCH -o slurm_log/slurm-%j.out
 #SBATCH -e slurm_log/slurm-%j.err
 
-
 # Usage: ./script.sh <DATASET_PATH> <RESUME_CKPT_PATH> [use_ref_frame_var]
 
 source .venv/bin/activate
 
-DEFAULT_DATASET_PATH="/home/tlong/mpobitzer/dataset/video_as_pkl_combined"
-
-# Use first argument if provided, otherwise use default
-DATASET_PATH="${1:-$DEFAULT_DATASET_PATH}"
+# Use first argument
+DATASET_PATH="$1"
 
 # Print the dataset path being used
 echo "Using dataset base path: $DATASET_PATH"
@@ -27,7 +24,6 @@ echo "Using dataset base path: $DATASET_PATH"
 # If you need to download the models
 # huggingface-cli download Wan-AI/Wan2.1-I2V-14B-480P --local-dir ./models/Wan-AI/Wan2.1-I2V-14B-480P
 
-# "wlp-finetune/brib9wlf/checkpoints/epoch=2-step=1720.ckpt"
 RESUME_CKPT="$2"
 REF_FRAME_VAR=0.0
 

@@ -11,7 +11,6 @@
 #SBATCH -o slurm_log/slurm-%j.out
 #SBATCH -e slurm_log/slurm-%j.err
 
-
 # Check if both parameters are provided
 if [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ]; then
   echo "Usage: $0 <LORA_CKPT> <IMG_FOLDER> <OUT_PATH>"
