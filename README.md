@@ -1,7 +1,7 @@
 # Loomis Painter: Reconstructing the painting process
 
 <p align="center">
-  <a href='https://arxiv.org/abs/1234.5678'>
+  <a href='https://arxiv.org/abs/2511.17344'>
     <img src='https://img.shields.io/badge/Arxiv-Pdf-A42C25?style=flat&logo=arXiv&logoColor=white'></a>
   <a href='https://markus-pobitzer.github.io/lplp'>
     <img src='https://img.shields.io/badge/Project-Page-green?style=flat&logo=Google%20chrome&logoColor=white'></a>
@@ -221,10 +221,14 @@ We used the script in [scripts/train_snellius.sh](scripts/train_snellius.sh) to 
 If you use this work, please cite:
 
 ```bibtex
-@inproceedings{pobitzer2025loomis,
-  title     = {Loomis Painter: Reconstructing the painting process},
-  author    = {Pobitzer, Markus and Others},
-  year      = {2025}
+@misc{pobitzer2025loomispainter,
+      title={Loomis Painter: Reconstructing the Painting Process},
+      author={Markus Pobitzer and Chang Liu and Chenyi Zhuang and Teng Long and Bin Ren and Nicu Sebe},
+      year={2025},
+      eprint={2511.17344},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2511.17344},
 }
 ```
 
