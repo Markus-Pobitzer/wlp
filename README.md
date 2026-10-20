@@ -1,5 +1,9 @@
-# Loomis Painter: Reconstructing the painting process
-
+# Loomis Painter
+<p align="center">
+  Markus Pobitzer &nbsp;&nbsp; Chang Liu &nbsp;&nbsp; Chenyi Zhuang&nbsp;&nbsp; Teng Long&nbsp;&nbsp; Bin Ren&nbsp;&nbsp; Nicu Sebe<br>
+  University of Trento, Italy<br>
+  <b>WACV 2027</b>
+</p>
 <p align="center">
   <a href='https://arxiv.org/abs/2511.17344'>
     <img src='https://img.shields.io/badge/Arxiv-Pdf-A42C25?style=flat&logo=arXiv&logoColor=white'></a>
@@ -10,7 +14,7 @@
 </p>
 
 
-This is a research project. In this repo the code for fine tuning WAN 2.1 can be found. WAN Learns Painting (wlp).
+Loomis Painter: Learning Painting Processes by Reversing Image-to-Video Generation.
 
 <table>
   <tr>
@@ -28,7 +32,10 @@ This is a research project. In this repo the code for fine tuning WAN 2.1 can be
 </table>
 
 ## Hugging Face Inference
-The easiest way to get started is by using Hugging Face and following [checkpoint](https://huggingface.co/Markus-Pobitzer/wlp-lora).
+The easiest way to get started is by using Hugging Face and following checkpoints:
+
+- [Wan2.2-TI2V-5B](https://huggingface.co/Markus-Pobitzer/wlp-Wan2.2-TI2V-5B-lora)
+- [Wan2.1-I2V-14B-480P](https://huggingface.co/Markus-Pobitzer/wlp-lora).
 
 
 <details>
@@ -193,8 +200,6 @@ prompt = f"<pencil> Painting process step by step. The image depicts a serene la
 Note that the loomis method only works on portrait photos/paintings and otherwise seems to fall back to an other art media.
 
 ## Installation
-Until the Loomis Painter paper is accepted by a conference, we cannot release the full code required to reproduce the dataset and results. However, all the code necessary to fine-tune the WAN 2.1 model is available in this repository.
-
 This project uses uv to manage dependencies, please use following guide to install it: https://docs.astral.sh/uv/getting-started/installation/
 
 ### Create the Environment & Install Packages
